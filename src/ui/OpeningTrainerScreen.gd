@@ -28,12 +28,15 @@ var mode: int = Mode.GUIDED
 
 func _ready() -> void:
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_board_controls(flip_button, coord_toggle)
 	ScreenChrome.style_sidebar_panel(sidebar)
 	ScreenChrome.style_inset_card(notes_card)
 	ScreenChrome.style_section_label(opening_heading)
 	ScreenChrome.style_section_label(mode_heading)
 	ScreenChrome.style_section_label(notes_heading)
 	ScreenChrome.style_primary_button(next_move_button)
+	ScreenChrome.set_button_icon(next_move_button, "play", true)
+	ScreenChrome.set_button_icon(restart_button, "reset")
 
 	info_label.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 	info_label.add_theme_font_size_override("font_size", 15)

@@ -27,7 +27,9 @@ var engine_ready := false
 
 func _ready() -> void:
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_board_controls(flip_button, coord_toggle)
 	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.set_button_icon(restart_button, "reset")
 	ScreenChrome.style_inset_card(principles_card)
 	ScreenChrome.style_inset_card(feedback_card)
 	ScreenChrome.style_section_label(scenario_heading)

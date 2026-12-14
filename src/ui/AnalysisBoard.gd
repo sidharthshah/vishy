@@ -31,7 +31,9 @@ const MULTIPV_ARROW_COLORS := ["green", "blue", "blue"]
 
 func _ready() -> void:
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_board_controls(flip_button, coord_toggle)
 	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.set_button_icon(reset_button, "reset")
 	ScreenChrome.style_inset_card(eval_card)
 	ScreenChrome.style_section_label(engine_heading)
 	ScreenChrome.style_section_label(lines_heading)

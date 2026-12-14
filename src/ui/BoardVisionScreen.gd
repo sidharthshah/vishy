@@ -81,7 +81,11 @@ func _ready() -> void:
 	metrics_store.load_history()
 
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_board_controls(flip_button, coord_toggle)
 	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.set_button_icon(end_session_button, "stop")
+	ScreenChrome.set_button_icon(setup_button, "settings")
+	ScreenChrome.set_button_icon(history_button, "history")
 	ScreenChrome.style_inset_card(prompt_card)
 	ScreenChrome.style_section_label(prompt_heading)
 	ScreenChrome.style_section_label(stats_heading)
@@ -465,10 +469,11 @@ func _build_setup_card() -> void:
 	col.add_child(setup_meta_label)
 
 	start_drill_button = Button.new()
-	start_drill_button.text = "Start Drill  →"
+	start_drill_button.text = "Start Drill"
 	start_drill_button.custom_minimum_size = Vector2(0, 46)
 	start_drill_button.pressed.connect(_start_session)
 	ScreenChrome.style_primary_button(start_drill_button, 15)
+	ScreenChrome.set_button_icon(start_drill_button, "play", true)
 	col.add_child(start_drill_button)
 
 	var tip := Label.new()
@@ -662,12 +667,14 @@ func _build_summary_overlay() -> void:
 	close_overlay_button.text = "Close"
 	close_overlay_button.custom_minimum_size = Vector2(100, 38)
 	close_overlay_button.pressed.connect(_close_overlay)
+	ScreenChrome.set_button_icon(close_overlay_button, "close")
 	footer.add_child(close_overlay_button)
 
 	change_settings_button = Button.new()
 	change_settings_button.text = "Change Settings"
-	change_settings_button.custom_minimum_size = Vector2(150, 38)
+	change_settings_button.custom_minimum_size = Vector2(165, 38)
 	change_settings_button.pressed.connect(_enter_setup)
+	ScreenChrome.set_button_icon(change_settings_button, "settings")
 	footer.add_child(change_settings_button)
 
 	play_again_button = Button.new()
@@ -675,6 +682,7 @@ func _build_summary_overlay() -> void:
 	play_again_button.custom_minimum_size = Vector2(140, 38)
 	play_again_button.pressed.connect(_start_session)
 	ScreenChrome.style_primary_button(play_again_button)
+	ScreenChrome.set_button_icon(play_again_button, "play", true)
 	footer.add_child(play_again_button)
 
 func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> void:

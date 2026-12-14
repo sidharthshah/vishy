@@ -119,7 +119,14 @@ func _ready() -> void:
 	metrics_store.load_history()
 
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_board_controls(flip_button, coord_toggle)
 	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.set_button_icon(solution_button, "lightbulb")
+	ScreenChrome.set_button_icon(skip_button, "skip")
+	ScreenChrome.set_button_icon(replay_button, "reset")
+	ScreenChrome.set_button_icon(end_session_button, "stop")
+	ScreenChrome.set_button_icon(setup_button, "settings")
+	ScreenChrome.set_button_icon(history_button, "history")
 	ScreenChrome.style_inset_card(puzzle_card)
 	ScreenChrome.style_section_label(puzzle_heading)
 	ScreenChrome.style_section_label(stats_heading)
@@ -239,7 +246,8 @@ func _on_solution_pressed() -> void:
 	current_streak = 0
 	board.moves_enabled = false
 
-	solution_button.text = "Next Puzzle →"
+	solution_button.text = "Next Puzzle"
+	ScreenChrome.set_button_icon(solution_button, "skip")
 	skip_button.visible = false
 	replay_button.visible = true
 	_update_stats_panel()
@@ -414,9 +422,11 @@ func _start_session() -> void:
 	puzzle_action_row.visible = true
 	active_controls.visible = true
 	end_session_button.text = "End Session"
+	ScreenChrome.set_button_icon(end_session_button, "stop")
 	skip_button.visible = true
 	solution_button.visible = true
 	solution_button.text = "Show Solution"
+	ScreenChrome.set_button_icon(solution_button, "lightbulb")
 	replay_button.visible = false
 
 	_update_timer_display()
@@ -438,6 +448,7 @@ func _load_next_puzzle() -> void:
 	skip_button.visible = true
 	solution_button.visible = true
 	solution_button.text = "Show Solution"
+	ScreenChrome.set_button_icon(solution_button, "lightbulb")
 	replay_button.visible = false
 	_stop_solution_animation()
 
@@ -749,10 +760,11 @@ func _build_setup_card() -> void:
 	col.add_child(setup_meta_label)
 
 	start_puzzles_button = Button.new()
-	start_puzzles_button.text = "Start Puzzles  →"
+	start_puzzles_button.text = "Start Puzzles"
 	start_puzzles_button.custom_minimum_size = Vector2(0, 46)
 	start_puzzles_button.pressed.connect(_start_session)
 	ScreenChrome.style_primary_button(start_puzzles_button, 15)
+	ScreenChrome.set_button_icon(start_puzzles_button, "play", true)
 	col.add_child(start_puzzles_button)
 
 	var tip := Label.new()
@@ -964,12 +976,14 @@ func _build_summary_overlay() -> void:
 	close_overlay_button.text = "Close"
 	close_overlay_button.custom_minimum_size = Vector2(100, 38)
 	close_overlay_button.pressed.connect(_close_overlay)
+	ScreenChrome.set_button_icon(close_overlay_button, "close")
 	footer.add_child(close_overlay_button)
 
 	change_settings_button = Button.new()
 	change_settings_button.text = "Change Settings"
-	change_settings_button.custom_minimum_size = Vector2(150, 38)
+	change_settings_button.custom_minimum_size = Vector2(165, 38)
 	change_settings_button.pressed.connect(_enter_setup)
+	ScreenChrome.set_button_icon(change_settings_button, "settings")
 	footer.add_child(change_settings_button)
 
 	play_again_button = Button.new()
@@ -977,6 +991,7 @@ func _build_summary_overlay() -> void:
 	play_again_button.custom_minimum_size = Vector2(140, 38)
 	play_again_button.pressed.connect(_start_session)
 	ScreenChrome.style_primary_button(play_again_button)
+	ScreenChrome.set_button_icon(play_again_button, "play", true)
 	footer.add_child(play_again_button)
 
 func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> void:
@@ -1071,8 +1086,9 @@ func _populate_missed_list() -> void:
 
 		var inspect_btn := Button.new()
 		inspect_btn.text = "View Board"
-		inspect_btn.custom_minimum_size = Vector2(92, 26)
+		inspect_btn.custom_minimum_size = Vector2(106, 26)
 		inspect_btn.add_theme_font_size_override("font_size", 11)
+		ScreenChrome.set_button_icon(inspect_btn, "eye")
 		inspect_btn.pressed.connect(func(): _inspect_missed_puzzle(item))
 		row.add_child(inspect_btn)
 
@@ -1090,6 +1106,7 @@ func _inspect_missed_puzzle(item: Dictionary) -> void:
 	puzzle_action_row.visible = true
 	active_controls.visible = true
 	end_session_button.text = "Back to Summary"
+	ScreenChrome.set_button_icon(end_session_button, "back")
 	skip_button.visible = false
 	solution_button.visible = false
 	replay_button.visible = true

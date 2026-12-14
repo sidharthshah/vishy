@@ -162,6 +162,7 @@ func _style_chrome() -> void:
 	quit_button.add_theme_stylebox_override("hover", quit_hover)
 	quit_button.add_theme_stylebox_override("pressed", quit_pressed)
 	quit_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	ScreenChrome.set_button_icon(quit_button, "power")
 
 func _update_engine_status() -> void:
 	var has_engine := not StockfishLocator.find_path().is_empty()
