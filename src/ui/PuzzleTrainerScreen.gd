@@ -22,6 +22,9 @@ const DURATION_OPTIONS := [
 ]
 const DEFAULT_DURATION_SECONDS := 180
 const AUTO_ADVANCE_DELAY_SEC := 0.85
+const SOL_ARROW_PREVIEW_SEC := 0.38
+const SOL_GLIDE_DURATION_SEC := 0.34
+const SOL_POST_MOVE_PAUSE_SEC := 0.42
 
 const FONT_REGULAR: Font = preload("res://assets/theme/JakartaRegular.tres")
 const FONT_SEMIBOLD: Font = preload("res://assets/theme/JakartaSemiBold.tres")
@@ -40,6 +43,8 @@ const FONT_MONO_BOLD: Font = preload("res://assets/theme/SpaceMonoBold.tres")
 @onready var end_session_button: Button = %EndSessionButton
 @onready var setup_button: Button = %SetupButton
 @onready var skip_button: Button = %SkipButton
+@onready var solution_button: Button = %SolutionButton
+@onready var replay_button: Button = %ReplayButton
 @onready var timer_pill: PanelContainer = %TimerPill
 @onready var timer_label: Label = %TimerLabel
 @onready var info_label: Label = $InfoLabel
@@ -65,9 +70,23 @@ var clean_solves: int = 0
 var current_streak: int = 0
 var best_streak: int = 0
 var current_puzzle_had_mistake: bool = false
+var current_puzzle_solution_shown: bool = false
 var current_puzzle_start_ms: int = 0
 var solve_times: Array = []
+var missed_puzzles: Array = []         # [{puzzle, mate_in, perspective, solution, reason}]
+var last_summary: Dictionary = {}
+var last_is_new_best: bool = false
 var pending_advance_timer: float = -1.0
+
+# Animated step-by-step solution playback state
+var sol_anim_active: bool = false
+var sol_anim_start_fen: String = ""
+var sol_anim_puzzle: Dictionary = {}
+var sol_anim_state: ChessBoardState
+var sol_anim_moves: Array = []          # [{move: Dictionary, san: String, is_player: bool}]
+var sol_anim_step: int = 0
+var sol_anim_phase: int = 0             # 0 = arrow preview, 1 = gliding, 2 = post-move pause
+var sol_anim_timer: float = 0.0
 
 # Setup card overlay references
 var setup_layer: CenterContainer
@@ -84,6 +103,9 @@ var overlay_best_badge: PanelContainer
 var overlay_best_badge_label: Label
 var kpi_labels: Array = []
 var history_chart: BoardVisionHistoryChart
+var missed_section: VBoxContainer
+var missed_list: VBoxContainer
+var recent_title_label: Label
 var recent_list: VBoxContainer
 var play_again_button: Button
 var change_settings_button: Button
@@ -102,7 +124,10 @@ func _ready() -> void:
 	end_session_button.pressed.connect(_on_end_session_pressed)
 	setup_button.pressed.connect(_enter_setup)
 	skip_button.pressed.connect(_on_skip_pressed)
+	solution_button.pressed.connect(_on_solution_pressed)
+	replay_button.pressed.connect(_on_replay_pressed)
 	board.move_made.connect(_on_board_move_made)
+	board.move_animation_finished.connect(_on_solution_glide_finished)
 
 	perspective_label.add_theme_font_override("font", FONT_MONO_BOLD)
 	perspective_label.add_theme_font_size_override("font_size", 11)
@@ -127,6 +152,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_start_session()
 
 func _process(delta: float) -> void:
+	if sol_anim_active and not overlay_backdrop.visible:
+		_step_solution_animation(delta)
+
 	if session_state != SessionState.ACTIVE or timer_paused:
 		return
 
@@ -140,24 +168,167 @@ func _process(delta: float) -> void:
 	if duration_limit_sec > 0 and session_elapsed_sec >= float(duration_limit_sec):
 		session_elapsed_sec = float(duration_limit_sec)
 		_update_timer_display()
-		_finish_session()
+		_finish_session(true)
 		return
 	_update_timer_display()
 
 func _on_end_session_pressed() -> void:
-	if session_state == SessionState.ACTIVE and attempted_count > 0:
-		_finish_session()
+	_stop_solution_animation()
+	if session_state == SessionState.FINISHED and not last_summary.is_empty():
+		_show_session_summary_overlay(last_summary, last_is_new_best)
+		return
+	if session_state == SessionState.ACTIVE and (attempted_count > 0 or not missed_puzzles.is_empty()):
+		_finish_session(false)
 	else:
 		_enter_setup()
 
 func _on_skip_pressed() -> void:
 	if session_state != SessionState.ACTIVE:
 		return
+	_stop_solution_animation()
 	pending_advance_timer = -1.0
+	if not current_puzzle_solution_shown:
+		_record_missed_puzzle("Skipped")
+		attempted_count += 1
+		current_streak = 0
+		_update_stats_bar()
+	_load_next_puzzle()
+
+func _on_solution_pressed() -> void:
+	if session_state != SessionState.ACTIVE:
+		return
+	if current_puzzle_solution_shown:
+		_stop_solution_animation()
+		_load_next_puzzle()
+		return
+
+	pending_advance_timer = -1.0
+	current_puzzle_solution_shown = true
+	_record_missed_puzzle("Solution shown")
 	attempted_count += 1
 	current_streak = 0
+	board.moves_enabled = false
+
+	solution_button.text = "Next Puzzle →"
+	skip_button.visible = false
+	replay_button.visible = true
 	_update_stats_bar()
-	_load_next_puzzle()
+	_start_solution_animation(trainer.current_puzzle, trainer.state.to_fen(), trainer.move_index)
+
+func _on_replay_pressed() -> void:
+	if sol_anim_puzzle.is_empty():
+		return
+	var start_idx := 0 if sol_anim_start_fen == str(sol_anim_puzzle.get("fen", "")) else trainer.move_index
+	_start_solution_animation(sol_anim_puzzle, sol_anim_start_fen, start_idx)
+
+func _start_solution_animation(puzzle: Dictionary, start_fen: String, start_move_index: int) -> void:
+	_stop_solution_animation()
+	sol_anim_puzzle = puzzle.duplicate(true)
+	sol_anim_start_fen = start_fen
+	sol_anim_state = ChessBoardState.new()
+	sol_anim_state.load_fen(start_fen)
+
+	var player_color := ChessBoardState.WHITE if str(puzzle.get("perspective", "White")) == "White" else ChessBoardState.BLACK
+	var all_sans: Array = puzzle.get("solution_moves", [])
+	sol_anim_moves.clear()
+
+	var probe := sol_anim_state.clone()
+	for i in range(start_move_index, all_sans.size()):
+		var san: String = all_sans[i]
+		var legal := MoveValidator.generate_legal_moves(probe)
+		var m: Variant = SanNotation.find_move_for_san(probe, legal, san)
+		if m == null:
+			break
+		sol_anim_moves.append({
+			"move": m,
+			"san": san,
+			"is_player": probe.side_to_move == player_color,
+		})
+		probe.apply_move(m)
+
+	board.load_position(start_fen)
+	board.moves_enabled = false
+	board.clear_coach_overlays()
+
+	if sol_anim_moves.is_empty():
+		feedback_label.text = "Solution: %s" % PuzzleTrainer.format_solution_line(puzzle)
+		feedback_label.modulate = Palette.GOLD_WARNING
+		return
+
+	sol_anim_step = 0
+	sol_anim_active = true
+	_begin_solution_step()
+
+func _stop_solution_animation() -> void:
+	sol_anim_active = false
+	board.cancel_animation()
+
+func _begin_solution_step() -> void:
+	if not sol_anim_active or sol_anim_step >= sol_anim_moves.size():
+		sol_anim_active = false
+		board.clear_coach_overlays()
+		feedback_label.text = "Solution: %s  (Checkmate)" % PuzzleTrainer.format_solution_line(sol_anim_puzzle)
+		feedback_label.modulate = Palette.AI_EMERALD
+		return
+
+	var step_info: Dictionary = sol_anim_moves[sol_anim_step]
+	var m: Dictionary = step_info["move"]
+	var arrow_color := "green" if bool(step_info["is_player"]) else "blue"
+	board.set_coach_arrows([{"from": m["from"], "to": m["to"], "color": arrow_color}])
+	feedback_label.text = _format_highlighted_solution(sol_anim_step)
+	feedback_label.modulate = Palette.GOLD_WARNING
+
+	sol_anim_phase = 0
+	sol_anim_timer = SOL_ARROW_PREVIEW_SEC
+
+func _step_solution_animation(delta: float) -> void:
+	if sol_anim_phase == 0:
+		sol_anim_timer -= delta
+		if sol_anim_timer <= 0.0:
+			var m: Dictionary = sol_anim_moves[sol_anim_step]["move"]
+			sol_anim_phase = 1
+			board.animate_piece_move(m["from"], m["to"], SOL_GLIDE_DURATION_SEC)
+	elif sol_anim_phase == 2:
+		sol_anim_timer -= delta
+		if sol_anim_timer <= 0.0:
+			sol_anim_step += 1
+			_begin_solution_step()
+
+func _on_solution_glide_finished() -> void:
+	if not sol_anim_active or sol_anim_phase != 1:
+		return
+	var m: Dictionary = sol_anim_moves[sol_anim_step]["move"]
+	sol_anim_state.apply_move(m)
+	board.load_position(sol_anim_state.to_fen())
+	board.moves_enabled = false
+	board.last_move_from = m["from"]
+	board.last_move_to = m["to"]
+	board.clear_coach_overlays()
+	board.queue_redraw()
+
+	sol_anim_phase = 2
+	sol_anim_timer = SOL_POST_MOVE_PAUSE_SEC
+
+func _format_highlighted_solution(active_rel_idx: int) -> String:
+	var parts: Array = []
+	for i in range(sol_anim_moves.size()):
+		var san: String = sol_anim_moves[i]["san"]
+		if i == active_rel_idx:
+			parts.append("[%s]" % san)
+		else:
+			parts.append(san)
+	return "Playing solution: %s" % " ".join(PackedStringArray(parts))
+
+func _record_missed_puzzle(reason: String) -> void:
+	if trainer.current_puzzle.is_empty():
+		return
+	missed_puzzles.append({
+		"puzzle": trainer.current_puzzle.duplicate(true),
+		"mate_in": PuzzleTrainer.puzzle_mate_in(trainer.current_puzzle),
+		"perspective": str(trainer.current_puzzle.get("perspective", "White")),
+		"solution": PuzzleTrainer.format_solution_line(trainer.current_puzzle),
+		"reason": reason,
+	})
 
 func _on_history_pressed() -> void:
 	if overlay_backdrop.visible:
@@ -168,6 +339,7 @@ func _on_history_pressed() -> void:
 	_show_history_overlay()
 
 func _enter_setup() -> void:
+	_stop_solution_animation()
 	session_state = SessionState.SETUP
 	session_elapsed_sec = 0.0
 	timer_paused = false
@@ -175,6 +347,7 @@ func _enter_setup() -> void:
 	overlay_backdrop.visible = false
 	setup_layer.visible = true
 	active_controls.visible = false
+	replay_button.visible = false
 	timer_pill.visible = false
 	perspective_pill.visible = false
 	info_label.text = ""
@@ -197,6 +370,9 @@ func _start_session() -> void:
 	current_streak = 0
 	best_streak = 0
 	solve_times.clear()
+	missed_puzzles.clear()
+	last_summary = {}
+	last_is_new_best = false
 	session_elapsed_sec = 0.0
 	timer_paused = false
 	pending_advance_timer = -1.0
@@ -205,6 +381,11 @@ func _start_session() -> void:
 	overlay_backdrop.visible = false
 	setup_layer.visible = false
 	active_controls.visible = true
+	end_session_button.text = "End Session"
+	skip_button.visible = true
+	solution_button.visible = true
+	solution_button.text = "Show Solution"
+	replay_button.visible = false
 	timer_pill.visible = true
 	perspective_pill.visible = true
 
@@ -222,7 +403,13 @@ func _load_next_puzzle() -> void:
 	var puzzle: Dictionary = session_queue[queue_index]
 	queue_index += 1
 	current_puzzle_had_mistake = false
+	current_puzzle_solution_shown = false
 	current_puzzle_start_ms = Time.get_ticks_msec()
+	skip_button.visible = true
+	solution_button.visible = true
+	solution_button.text = "Show Solution"
+	replay_button.visible = false
+	_stop_solution_animation()
 
 	trainer.start_puzzle(puzzle)
 	board.load_position(trainer.state.to_fen())
@@ -274,7 +461,11 @@ func _on_board_move_made(_move: Dictionary, san: String) -> void:
 		feedback_label.text = "Not quite — that's not the forced mate. Try again."
 		feedback_label.modulate = Palette.BLUNDER_RED
 
-func _finish_session() -> void:
+func _finish_session(timed_out: bool = false) -> void:
+	_stop_solution_animation()
+	if timed_out and not trainer.current_puzzle.is_empty() and not trainer.is_solved() and not current_puzzle_solution_shown:
+		_record_missed_puzzle("Time up")
+
 	session_state = SessionState.FINISHED
 	timer_paused = false
 	pending_advance_timer = -1.0
@@ -315,6 +506,8 @@ func _finish_session() -> void:
 		metrics_store.record_session(summary)
 		is_new_best = prev_count > 0 and solved_count > prev_best
 
+	last_summary = summary
+	last_is_new_best = is_new_best
 	_update_stats_bar()
 	_show_session_summary_overlay(summary, is_new_best)
 
@@ -765,15 +958,31 @@ func _build_summary_overlay() -> void:
 	chart_header.add_child(legend_acc)
 
 	history_chart = BoardVisionHistoryChart.new()
-	history_chart.custom_minimum_size = Vector2(0, 155)
+	history_chart.custom_minimum_size = Vector2(0, 135)
 	root_box.add_child(history_chart)
 
-	var recent_title := Label.new()
-	recent_title.text = "RECENT SESSIONS"
-	recent_title.add_theme_font_override("font", FONT_MONO_BOLD)
-	recent_title.add_theme_font_size_override("font_size", 11)
-	recent_title.add_theme_color_override("font_color", Palette.TEXT_MUTED)
-	root_box.add_child(recent_title)
+	missed_section = VBoxContainer.new()
+	missed_section.add_theme_constant_override("separation", 6)
+	missed_section.visible = false
+	root_box.add_child(missed_section)
+
+	var missed_title := Label.new()
+	missed_title.text = "MISSED / SKIPPED SOLUTIONS"
+	missed_title.add_theme_font_override("font", FONT_MONO_BOLD)
+	missed_title.add_theme_font_size_override("font_size", 11)
+	missed_title.add_theme_color_override("font_color", Palette.GOLD_WARNING)
+	missed_section.add_child(missed_title)
+
+	missed_list = VBoxContainer.new()
+	missed_list.add_theme_constant_override("separation", 5)
+	missed_section.add_child(missed_list)
+
+	recent_title_label = Label.new()
+	recent_title_label.text = "RECENT SESSIONS"
+	recent_title_label.add_theme_font_override("font", FONT_MONO_BOLD)
+	recent_title_label.add_theme_font_size_override("font_size", 11)
+	recent_title_label.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	root_box.add_child(recent_title_label)
 
 	recent_list = VBoxContainer.new()
 	recent_list.add_theme_constant_override("separation", 4)
@@ -821,7 +1030,8 @@ func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> vo
 	_set_kpi(3, "BEST STREAK", "%d" % int(summary.get("best_streak", 0)), Palette.GOLD_WARNING)
 
 	history_chart.set_sessions(metrics_store.recent_sessions(diff_key, dur_sec, 12))
-	_populate_recent_list(metrics_store.recent_sessions(diff_key, dur_sec, 5))
+	_populate_missed_list()
+	_populate_recent_list(metrics_store.recent_sessions(diff_key, dur_sec, 3 if not missed_puzzles.is_empty() else 5))
 
 	close_overlay_button.visible = false
 	change_settings_button.visible = true
@@ -848,6 +1058,7 @@ func _show_history_overlay() -> void:
 	_set_kpi(3, "BEST STREAK", "--" if session_count == 0 else "%d" % int(agg["best_streak"]), Palette.GOLD_WARNING)
 
 	history_chart.set_sessions(metrics_store.recent_sessions(diff_key, duration_limit_sec, 12))
+	missed_section.visible = false
 	_populate_recent_list(metrics_store.recent_sessions(diff_key, duration_limit_sec, 5))
 
 	close_overlay_button.visible = true
@@ -861,6 +1072,61 @@ func _set_kpi(index: int, title: String, value: String, value_color: Color) -> v
 	var val_lbl := item["value"] as Label
 	val_lbl.text = value
 	val_lbl.add_theme_color_override("font_color", value_color)
+
+func _populate_missed_list() -> void:
+	for child in missed_list.get_children():
+		child.queue_free()
+
+	if missed_puzzles.is_empty():
+		missed_section.visible = false
+		return
+
+	missed_section.visible = true
+	var limit := mini(missed_puzzles.size(), 4)
+	for i in range(limit):
+		var item: Dictionary = missed_puzzles[i]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		missed_list.add_child(row)
+
+		var lbl := Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.text = "Mate in %d (%s)  ·  %s   [%s]" % [
+			int(item["mate_in"]),
+			str(item["perspective"]),
+			str(item["solution"]),
+			str(item["reason"]),
+		]
+		lbl.add_theme_font_override("font", FONT_MONO)
+		lbl.add_theme_font_size_override("font_size", 11)
+		lbl.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
+		row.add_child(lbl)
+
+		var inspect_btn := Button.new()
+		inspect_btn.text = "View Board"
+		inspect_btn.custom_minimum_size = Vector2(92, 26)
+		inspect_btn.add_theme_font_size_override("font_size", 11)
+		inspect_btn.pressed.connect(func(): _inspect_missed_puzzle(item))
+		row.add_child(inspect_btn)
+
+func _inspect_missed_puzzle(item: Dictionary) -> void:
+	var puzzle: Dictionary = item["puzzle"]
+	trainer.start_puzzle(puzzle)
+	var white_to_move := trainer.perspective_color == ChessBoardState.WHITE
+	if board.board_is_white_at_bottom != white_to_move:
+		board.flip_board()
+	_update_perspective_pill(white_to_move)
+
+	info_label.text = "Review  ·  Mate in %d (%s)" % [int(item["mate_in"]), str(item["perspective"])]
+
+	overlay_backdrop.visible = false
+	active_controls.visible = true
+	end_session_button.text = "Back to Summary"
+	skip_button.visible = false
+	solution_button.visible = false
+	replay_button.visible = true
+
+	_start_solution_animation(puzzle, str(puzzle["fen"]), 0)
 
 func _populate_recent_list(items: Array) -> void:
 	for child in recent_list.get_children():

@@ -8,6 +8,7 @@ class_name BoardView
 signal move_made(move: Dictionary, san: String)
 signal illegal_move_attempted(from_sq: int, to_sq: int)
 signal square_clicked(sq: int)
+signal move_animation_finished()
 
 enum CoordinateMode { ON, OFF, HOVER }
 
@@ -61,6 +62,13 @@ var dragging: bool = false
 var drag_from_square: int = -1
 var drag_mouse_pos: Vector2 = Vector2.ZERO
 
+var anim_active: bool = false
+var anim_piece: int = 0
+var anim_from_sq: int = -1
+var anim_to_sq: int = -1
+var anim_elapsed: float = 0.0
+var anim_duration: float = 0.32
+
 var pending_promotion_move: Dictionary = {}
 var mouse_pos: Vector2 = Vector2(-1, -1)
 
@@ -91,6 +99,37 @@ func _recompute_layout() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_recompute_layout()
+		queue_redraw()
+
+func _process(delta: float) -> void:
+	if not anim_active:
+		return
+	anim_elapsed += delta
+	if anim_elapsed >= anim_duration:
+		anim_active = false
+		queue_redraw()
+		move_animation_finished.emit()
+	else:
+		queue_redraw()
+
+func animate_piece_move(from_sq: int, to_sq: int, duration: float = 0.32) -> void:
+	if state == null or from_sq < 0 or from_sq >= 64 or to_sq < 0 or to_sq >= 64:
+		move_animation_finished.emit()
+		return
+	anim_piece = state.board[from_sq]
+	if anim_piece == ChessBoardState.EMPTY:
+		move_animation_finished.emit()
+		return
+	anim_from_sq = from_sq
+	anim_to_sq = to_sq
+	anim_elapsed = 0.0
+	anim_duration = maxf(0.05, duration)
+	anim_active = true
+	queue_redraw()
+
+func cancel_animation() -> void:
+	if anim_active:
+		anim_active = false
 		queue_redraw()
 
 ## --- Coordinate <-> screen mapping (handles board flip) ---
@@ -148,6 +187,7 @@ func set_show_side_bars(enabled: bool) -> void:
 	queue_redraw()
 
 func load_position(fen: String) -> void:
+	cancel_animation()
 	state = ChessBoardState.new()
 	state.load_fen(fen)
 	repetition_tracker = MoveValidator.RepetitionTracker.new()
@@ -370,12 +410,21 @@ func _draw_pieces() -> void:
 	for sq in range(64):
 		if dragging and sq == drag_from_square:
 			continue
+		if anim_active and sq == anim_from_sq:
+			continue
 		var piece: int = state.board[sq]
 		if piece == ChessBoardState.EMPTY:
 			continue
 		var center := square_center(sq)
 		var rect := Rect2(center - Vector2(piece_size, piece_size) / 2.0, Vector2(piece_size, piece_size))
 		draw_texture_rect(PIECE_TEXTURES[piece], rect, false)
+
+	if anim_active and anim_piece != ChessBoardState.EMPTY:
+		var t := clampf(anim_elapsed / anim_duration, 0.0, 1.0)
+		var eased := 1.0 - pow(1.0 - t, 3.0)
+		var pos := square_center(anim_from_sq).lerp(square_center(anim_to_sq), eased)
+		var rect := Rect2(pos - Vector2(piece_size, piece_size) / 2.0, Vector2(piece_size, piece_size))
+		draw_texture_rect(PIECE_TEXTURES[anim_piece], rect, false)
 
 func _draw_drag_ghost() -> void:
 	if not dragging or drag_from_square == -1:

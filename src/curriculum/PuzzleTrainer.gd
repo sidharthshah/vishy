@@ -61,6 +61,22 @@ func is_finished() -> bool:
 func is_solved() -> bool:
 	return is_finished() and MoveValidator.is_checkmate(state)
 
+## Returns the move dict ({from, to, promo}) for the expected solution move at
+## the current ply, or {} if finished. Used by the UI to draw solution arrows.
+func next_solution_move() -> Dictionary:
+	if is_finished() or state == null:
+		return {}
+	var moves: Array = current_puzzle.get("solution_moves", [])
+	var san: String = moves[move_index]
+	var legal := MoveValidator.generate_legal_moves(state)
+	var move: Variant = SanNotation.find_move_for_san(state, legal, san)
+	return move if move is Dictionary else {}
+
+## Formats the full solution line as a space-separated SAN string (e.g. "Bc3+ Ka4 Qb4#").
+static func format_solution_line(puzzle: Dictionary) -> String:
+	var moves: Array = puzzle.get("solution_moves", [])
+	return " ".join(PackedStringArray(moves))
+
 static func _side_to_move_for_index(i: int) -> int:
 	return ChessBoardState.WHITE if i % 2 == 0 else ChessBoardState.BLACK
 
