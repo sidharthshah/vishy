@@ -25,6 +25,8 @@ static var ICONS: Dictionary = {
 	"eye": preload("res://assets/icons/eye.svg"),
 	"close": preload("res://assets/icons/close.svg"),
 	"power": preload("res://assets/icons/power.svg"),
+	"volume_on": preload("res://assets/icons/volume_on.svg"),
+	"volume_off": preload("res://assets/icons/volume_off.svg"),
 }
 
 static func set_button_icon(btn: Button, icon_name: String, primary: bool = false) -> void:
@@ -49,6 +51,47 @@ static func style_board_controls(flip_button: Button, coord_toggle: OptionButton
 	set_button_icon(flip_button, "flip")
 	if coord_toggle != null:
 		set_button_icon(coord_toggle, "grid")
+	var parent := flip_button.get_parent()
+	if parent is HBoxContainer and parent.get_node_or_null("MusicButton") == null:
+		var music_btn := Button.new()
+		music_btn.name = "MusicButton"
+		music_btn.custom_minimum_size = Vector2(40, 36)
+		music_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		parent.add_child(music_btn)
+		parent.move_child(music_btn, 0)
+		parent.offset_left -= 50.0
+		wire_music_button(music_btn, false)
+
+static func wire_music_button(btn: Button, show_label: bool = true) -> void:
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var update_visuals := func(is_on: bool):
+		btn.text = ("Music: On" if is_on else "Music: Off") if show_label else ""
+		btn.tooltip_text = "Background Music: On (click to mute)" if is_on else "Background Music: Off (click to play)"
+		btn.icon = ICONS["volume_on" if is_on else "volume_off"]
+		btn.add_theme_constant_override("h_separation", 8 if show_label else 0)
+		var icon_col := Palette.AI_EMERALD if is_on else Palette.TEXT_MUTED
+		btn.add_theme_color_override("icon_normal_color", icon_col)
+		btn.add_theme_color_override("icon_hover_color", Palette.TEXT_PRIMARY)
+		btn.add_theme_color_override("icon_pressed_color", Palette.TEXT_PRIMARY)
+		btn.add_theme_color_override("icon_focus_color", icon_col)
+
+	var bgm: Node = btn.get_tree().root.get_node_or_null("BackgroundMusic") if btn.is_inside_tree() else null
+	var initial_on: bool = bgm.is_enabled() if (bgm != null and bgm.has_method("is_enabled")) else true
+	update_visuals.call(initial_on)
+
+	btn.pressed.connect(func():
+		var m: Node = btn.get_tree().root.get_node_or_null("BackgroundMusic")
+		if m != null and m.has_method("toggle"):
+			m.toggle()
+		else:
+			update_visuals.call(btn.icon == ICONS["volume_off"])
+	)
+	if bgm != null and bgm.has_signal("music_toggled"):
+		bgm.music_toggled.connect(func(is_on: bool):
+			if is_instance_valid(btn):
+				update_visuals.call(is_on)
+		)
 
 static func style_header_bar(header_bg: Panel, title_label: Label, back_button: Button) -> void:
 	var bar_sb := StyleBoxFlat.new()

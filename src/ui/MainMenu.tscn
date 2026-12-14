@@ -176,6 +176,7 @@ accent_color = Color(0.85098, 0.356863, 0.321569, 1)
 
 [node name="FooterBar" type="HBoxContainer" parent="Center/Shell"]
 layout_mode = 2
+theme_override_constants/separation = 10
 
 [node name="ShortcutLegend" type="Label" parent="Center/Shell/FooterBar"]
 unique_name_in_owner = true
@@ -183,6 +184,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 text = "Press 1–5 to launch a mode  ·  Esc to quit"
+
+[node name="MusicButton" type="Button" parent="Center/Shell/FooterBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 38)
+layout_mode = 2
+text = "Music: On"
 
 [node name="QuitButton" type="Button" parent="Center/Shell/FooterBar"]
 unique_name_in_owner = true

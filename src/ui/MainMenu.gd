@@ -27,6 +27,7 @@ const FONT_MONO_BOLD: Font = preload("res://assets/theme/SpaceMonoBold.tres")
 @onready var opening_card: ModeCard = %OpeningCard
 @onready var endgame_card: ModeCard = %EndgameCard
 @onready var puzzle_card: ModeCard = %PuzzleCard
+@onready var music_button: Button = %MusicButton
 @onready var quit_button: Button = %QuitButton
 
 func _ready() -> void:
@@ -163,6 +164,20 @@ func _style_chrome() -> void:
 	quit_button.add_theme_stylebox_override("pressed", quit_pressed)
 	quit_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	ScreenChrome.set_button_icon(quit_button, "power")
+
+	# Matching ghost-style Music toggle button
+	music_button.add_theme_font_override("font", FONT_SEMIBOLD)
+	music_button.add_theme_font_size_override("font_size", 13)
+	music_button.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	music_button.add_theme_color_override("font_hover_color", Palette.TEXT_PRIMARY)
+	music_button.add_theme_color_override("font_pressed_color", Palette.TEXT_PRIMARY)
+	var music_hover: StyleBoxFlat = quit_normal.duplicate()
+	music_hover.border_color = Palette.with_alpha(Palette.AI_EMERALD, 0.55)
+	music_button.add_theme_stylebox_override("normal", quit_normal)
+	music_button.add_theme_stylebox_override("hover", music_hover)
+	music_button.add_theme_stylebox_override("pressed", music_hover)
+	music_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	ScreenChrome.wire_music_button(music_button, true)
 
 func _update_engine_status() -> void:
 	var has_engine := not StockfishLocator.find_path().is_empty()
