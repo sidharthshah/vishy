@@ -64,6 +64,27 @@ performance tracking.
 
 </td>
 </tr>
+<tr>
+<td width="50%">
+
+**Smart Review (SRS) Setup**
+Choose **Smart Review (SRS)** to prioritize due reviews before new puzzles, or
+**Random Mix** for untargeted runs, with live due/mastered counts and separate
+Personal Bests.
+
+![Smart Review SRS Setup](docs/screenshots/puzzle_srs_setup.png)
+
+</td>
+<td width="50%">
+
+**Performance Over Time & 8×8 Heatmap**
+Track your pace and accuracy across sessions alongside a perspective-aware
+**8×8 weakness heatmap** highlighting your fastest and slowest squares.
+
+![Performance Over Time and Weakness Heatmap](docs/screenshots/board_vision_heatmap.png)
+
+</td>
+</tr>
 </table>
 
 ## Requirements
