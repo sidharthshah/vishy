@@ -1,6 +1,10 @@
 ; Engine configuration file.
 ; It's best edited using the editor UI and not directly,
-; since the parameters that go here are defined by the engine's modules.
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
@@ -8,8 +12,8 @@ config_version=5
 
 config/name="AI Chess Coach"
 run/main_scene="res://src/ui/MainMenu.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
-config/icon="res://icon.svg"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://assets/pieces/wN.svg"
 
 [autoload]
 
@@ -20,7 +24,6 @@ BackgroundMusic="*res://src/audio/BackgroundMusic.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=800
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
 window/dpi/allow_hidpi=false
 
 [gui]
@@ -29,5 +32,5 @@ theme/custom="res://assets/theme/AppTheme.tres"
 
 [rendering]
 
-renderer/rendering_method="forward_plus"
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.0705882, 0.0901961, 0.0705882, 1)

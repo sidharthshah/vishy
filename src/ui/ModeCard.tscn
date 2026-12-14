@@ -1,9 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b6dc7hjqrr5uh"]
 
-[ext_resource type="Script" path="res://src/ui/ModeCard.gd" id="1"]
+[ext_resource type="Script" uid="uid://b4sou738nstcj" path="res://src/ui/ModeCard.gd" id="1"]
 
-[node name="ModeCard" type="Button"]
+[node name="ModeCard" type="Button" unique_id=873361156]
 custom_minimum_size = Vector2(0, 112)
-layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("1")

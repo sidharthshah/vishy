@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://b8boardview0001"]
+[gd_scene format=3 uid="uid://c7y5wm31awiom"]
 
-[ext_resource type="Script" path="res://src/ui/BoardView.gd" id="1"]
+[ext_resource type="Script" uid="uid://b1indybp0m2dv" path="res://src/ui/BoardView.gd" id="1"]
 
-[node name="BoardView" type="Control"]
+[node name="BoardView" type="Control" unique_id=97106166]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,7 +12,7 @@ grow_vertical = 2
 mouse_filter = 1
 script = ExtResource("1")
 
-[node name="PromotionModal" type="PanelContainer" parent="."]
+[node name="PromotionModal" type="PanelContainer" parent="." unique_id=1699628587]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -27,26 +27,26 @@ offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Row" type="HBoxContainer" parent="PromotionModal"]
+[node name="Row" type="HBoxContainer" parent="PromotionModal" unique_id=886646611]
 layout_mode = 2
 alignment = 1
 
-[node name="QueenButton" type="Button" parent="PromotionModal/Row"]
-layout_mode = 2
+[node name="QueenButton" type="Button" parent="PromotionModal/Row" unique_id=647729689]
 custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
 text = "Q"
 
-[node name="RookButton" type="Button" parent="PromotionModal/Row"]
-layout_mode = 2
+[node name="RookButton" type="Button" parent="PromotionModal/Row" unique_id=1421953771]
 custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
 text = "R"
 
-[node name="BishopButton" type="Button" parent="PromotionModal/Row"]
-layout_mode = 2
+[node name="BishopButton" type="Button" parent="PromotionModal/Row" unique_id=1152637478]
 custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
 text = "B"
 
-[node name="KnightButton" type="Button" parent="PromotionModal/Row"]
-layout_mode = 2
+[node name="KnightButton" type="Button" parent="PromotionModal/Row" unique_id=1762937985]
 custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
 text = "N"

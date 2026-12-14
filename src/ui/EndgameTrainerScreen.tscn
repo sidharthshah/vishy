@@ -1,9 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://2gpox6htpqbc"]
 
-[ext_resource type="PackedScene" path="res://src/ui/BoardView.tscn" id="1"]
-[ext_resource type="Script" path="res://src/ui/EndgameTrainerScreen.gd" id="2"]
+[ext_resource type="PackedScene" uid="uid://c7y5wm31awiom" path="res://src/ui/BoardView.tscn" id="1"]
+[ext_resource type="Script" uid="uid://i7hatnw4t8mg" path="res://src/ui/EndgameTrainerScreen.gd" id="2"]
 
-[node name="EndgameTrainerScreen" type="Control"]
+[node name="EndgameTrainerScreen" type="Control" unique_id=2050159601]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,7 +12,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2")
 
-[node name="HeaderBg" type="Panel" parent="."]
+[node name="HeaderBg" type="Panel" parent="." unique_id=1027740913]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
@@ -20,7 +20,7 @@ anchor_right = 1.0
 offset_bottom = 56.0
 grow_horizontal = 2
 
-[node name="BackButton" type="Button" parent="."]
+[node name="BackButton" type="Button" parent="." unique_id=694180123]
 layout_mode = 1
 offset_left = 16.0
 offset_top = 10.0
@@ -28,17 +28,17 @@ offset_right = 114.0
 offset_bottom = 46.0
 text = "< Menu"
 
-[node name="ScreenTitle" type="Label" parent="."]
+[node name="ScreenTitle" type="Label" parent="." unique_id=825479148]
 unique_name_in_owner = true
 layout_mode = 1
 offset_left = 130.0
 offset_top = 10.0
 offset_right = 460.0
 offset_bottom = 46.0
-vertical_alignment = 1
 text = "Endgame Trainer"
+vertical_alignment = 1
 
-[node name="BoardControls" type="HBoxContainer" parent="."]
+[node name="BoardControls" type="HBoxContainer" parent="." unique_id=219043737]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -51,29 +51,24 @@ offset_bottom = 46.0
 grow_horizontal = 0
 theme_override_constants/separation = 10
 
-[node name="FlipButton" type="Button" parent="BoardControls"]
-layout_mode = 2
+[node name="FlipButton" type="Button" parent="BoardControls" unique_id=1299710082]
 custom_minimum_size = Vector2(116, 36)
+layout_mode = 2
 text = "Flip Board"
 
-[node name="CoordToggle" type="OptionButton" parent="BoardControls"]
-layout_mode = 2
+[node name="CoordToggle" type="OptionButton" parent="BoardControls" unique_id=934314343]
 custom_minimum_size = Vector2(208, 36)
+layout_mode = 2
 clip_text = true
 
-[node name="BoardView" parent="." instance=ExtResource("1")]
+[node name="BoardView" parent="." unique_id=1881453040 instance=ExtResource("1")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
 offset_left = 24.0
 offset_top = 74.0
 offset_right = -420.0
 offset_bottom = -20.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="Sidebar" type="PanelContainer" parent="."]
+[node name="Sidebar" type="PanelContainer" parent="." unique_id=1055933857]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 11
@@ -87,57 +82,57 @@ offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 2
 
-[node name="SidebarBox" type="VBoxContainer" parent="Sidebar"]
+[node name="SidebarBox" type="VBoxContainer" parent="Sidebar" unique_id=2072714678]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="ScenarioHeading" type="Label" parent="Sidebar/SidebarBox"]
+[node name="ScenarioHeading" type="Label" parent="Sidebar/SidebarBox" unique_id=566896435]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ENDGAME SCENARIO"
 
-[node name="ScenarioPicker" type="OptionButton" parent="Sidebar/SidebarBox"]
+[node name="ScenarioPicker" type="OptionButton" parent="Sidebar/SidebarBox" unique_id=455541533]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
 clip_text = true
 fit_to_longest_item = false
 
-[node name="PrinciplesHeading" type="Label" parent="Sidebar/SidebarBox"]
+[node name="PrinciplesHeading" type="Label" parent="Sidebar/SidebarBox" unique_id=2121226371]
 unique_name_in_owner = true
 layout_mode = 2
 text = "OBJECTIVE & KEY PRINCIPLES"
 
-[node name="PrinciplesCard" type="PanelContainer" parent="Sidebar/SidebarBox"]
+[node name="PrinciplesCard" type="PanelContainer" parent="Sidebar/SidebarBox" unique_id=2039732543]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="InfoLabel" type="Label" parent="Sidebar/SidebarBox/PrinciplesCard"]
+[node name="InfoLabel" type="Label" parent="Sidebar/SidebarBox/PrinciplesCard" unique_id=1209037833]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 1
-autowrap_mode = 2
 text = "Pick a scenario to begin."
+autowrap_mode = 2
 
-[node name="FeedbackHeading" type="Label" parent="Sidebar/SidebarBox"]
+[node name="FeedbackHeading" type="Label" parent="Sidebar/SidebarBox" unique_id=654390016]
 unique_name_in_owner = true
 layout_mode = 2
 text = "ENGINE VERIFICATION"
 
-[node name="FeedbackCard" type="PanelContainer" parent="Sidebar/SidebarBox"]
+[node name="FeedbackCard" type="PanelContainer" parent="Sidebar/SidebarBox" unique_id=1281989099]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
 
-[node name="FeedbackLabel" type="Label" parent="Sidebar/SidebarBox/FeedbackCard"]
+[node name="FeedbackLabel" type="Label" parent="Sidebar/SidebarBox/FeedbackCard" unique_id=1681869103]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 2
 text = "Play a move on the board to check it with Stockfish."
+autowrap_mode = 2
 
-[node name="RestartButton" type="Button" parent="Sidebar/SidebarBox"]
+[node name="RestartButton" type="Button" parent="Sidebar/SidebarBox" unique_id=1879018920]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
 text = "Restart Scenario"

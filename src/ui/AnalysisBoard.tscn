@@ -1,10 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://d01qohqix1fl3"]
 
-[ext_resource type="PackedScene" path="res://src/ui/BoardView.tscn" id="1"]
+[ext_resource type="PackedScene" uid="uid://c7y5wm31awiom" path="res://src/ui/BoardView.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/EvalBar.tscn" id="2"]
-[ext_resource type="Script" path="res://src/ui/AnalysisBoard.gd" id="3"]
+[ext_resource type="Script" uid="uid://bihab4x22v8iv" path="res://src/ui/AnalysisBoard.gd" id="3"]
 
-[node name="AnalysisBoard" type="Control"]
+[node name="AnalysisBoard" type="Control" unique_id=1720089925]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -13,7 +13,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3")
 
-[node name="HeaderBg" type="Panel" parent="."]
+[node name="HeaderBg" type="Panel" parent="." unique_id=1978956364]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
@@ -21,7 +21,7 @@ anchor_right = 1.0
 offset_bottom = 56.0
 grow_horizontal = 2
 
-[node name="BackButton" type="Button" parent="."]
+[node name="BackButton" type="Button" parent="." unique_id=1169421409]
 layout_mode = 1
 offset_left = 16.0
 offset_top = 10.0
@@ -29,17 +29,17 @@ offset_right = 114.0
 offset_bottom = 46.0
 text = "< Menu"
 
-[node name="ScreenTitle" type="Label" parent="."]
+[node name="ScreenTitle" type="Label" parent="." unique_id=970117598]
 unique_name_in_owner = true
 layout_mode = 1
 offset_left = 130.0
 offset_top = 10.0
 offset_right = 460.0
 offset_bottom = 46.0
-vertical_alignment = 1
 text = "Live Analysis Board"
+vertical_alignment = 1
 
-[node name="BoardControls" type="HBoxContainer" parent="."]
+[node name="BoardControls" type="HBoxContainer" parent="." unique_id=227701673]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -52,17 +52,17 @@ offset_bottom = 46.0
 grow_horizontal = 0
 theme_override_constants/separation = 10
 
-[node name="FlipButton" type="Button" parent="BoardControls"]
-layout_mode = 2
+[node name="FlipButton" type="Button" parent="BoardControls" unique_id=798238563]
 custom_minimum_size = Vector2(116, 36)
+layout_mode = 2
 text = "Flip Board"
 
-[node name="CoordToggle" type="OptionButton" parent="BoardControls"]
-layout_mode = 2
+[node name="CoordToggle" type="OptionButton" parent="BoardControls" unique_id=1183121503]
 custom_minimum_size = Vector2(208, 36)
+layout_mode = 2
 clip_text = true
 
-[node name="EvalBar" parent="." instance=ExtResource("2")]
+[node name="EvalBar" parent="." unique_id=1502797166 instance=ExtResource("2")]
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
@@ -72,19 +72,14 @@ offset_right = 56.0
 offset_bottom = -20.0
 grow_vertical = 2
 
-[node name="BoardView" parent="." instance=ExtResource("1")]
+[node name="BoardView" parent="." unique_id=1410431143 instance=ExtResource("1")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
 offset_left = 72.0
 offset_top = 74.0
 offset_right = -420.0
 offset_bottom = -20.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="Sidebar" type="PanelContainer" parent="."]
+[node name="Sidebar" type="PanelContainer" parent="." unique_id=549475879]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 11
@@ -98,46 +93,46 @@ offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 2
 
-[node name="SidebarBox" type="VBoxContainer" parent="Sidebar"]
+[node name="SidebarBox" type="VBoxContainer" parent="Sidebar" unique_id=241722480]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="EngineHeading" type="Label" parent="Sidebar/SidebarBox"]
+[node name="EngineHeading" type="Label" parent="Sidebar/SidebarBox" unique_id=912931197]
 unique_name_in_owner = true
 layout_mode = 2
 text = "LIVE ENGINE  ·  MULTIPV 3"
 
-[node name="EvalCard" type="PanelContainer" parent="Sidebar/SidebarBox"]
+[node name="EvalCard" type="PanelContainer" parent="Sidebar/SidebarBox" unique_id=808515406]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="EvalCol" type="VBoxContainer" parent="Sidebar/SidebarBox/EvalCard"]
+[node name="EvalCol" type="VBoxContainer" parent="Sidebar/SidebarBox/EvalCard" unique_id=1922701495]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="EvalScoreLabel" type="Label" parent="Sidebar/SidebarBox/EvalCard/EvalCol"]
+[node name="EvalScoreLabel" type="Label" parent="Sidebar/SidebarBox/EvalCard/EvalCol" unique_id=984871393]
 unique_name_in_owner = true
 layout_mode = 2
 text = "0.00"
 
-[node name="EvalDetailLabel" type="Label" parent="Sidebar/SidebarBox/EvalCard/EvalCol"]
+[node name="EvalDetailLabel" type="Label" parent="Sidebar/SidebarBox/EvalCard/EvalCol" unique_id=1127403136]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Starting Stockfish..."
 
-[node name="LinesHeading" type="Label" parent="Sidebar/SidebarBox"]
+[node name="LinesHeading" type="Label" parent="Sidebar/SidebarBox" unique_id=1992433896]
 unique_name_in_owner = true
 layout_mode = 2
 text = "TOP CANDIDATE LINES"
 
-[node name="LinesList" type="VBoxContainer" parent="Sidebar/SidebarBox"]
+[node name="LinesList" type="VBoxContainer" parent="Sidebar/SidebarBox" unique_id=463532187]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="ResetButton" type="Button" parent="Sidebar/SidebarBox"]
+[node name="ResetButton" type="Button" parent="Sidebar/SidebarBox" unique_id=902516509]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
 text = "Reset Position"

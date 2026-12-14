@@ -1,6 +1,6 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://e4gr14avgs5l"]
 
-[ext_resource type="FontFile" path="res://assets/fonts/PlusJakartaSans.ttf" id="1_1pkpt"]
+[ext_resource type="FontFile" uid="uid://xubpiqtkj1aq" path="res://assets/fonts/PlusJakartaSans.ttf" id="1_1pkpt"]
 
 [sub_resource type="FontVariation" id="FontVariation_1pkpt"]
 base_font = ExtResource("1_1pkpt")

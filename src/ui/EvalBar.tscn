@@ -1,8 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b0hnjfoceumw2"]
 
-[ext_resource type="Script" path="res://src/ui/EvalBar.gd" id="1"]
+[ext_resource type="Script" uid="uid://cpy2i3t5wcpvw" path="res://src/ui/EvalBar.gd" id="1"]
 
-[node name="EvalBar" type="Control"]
+[node name="EvalBar" type="Control" unique_id=1886665119]
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 3
+anchors_preset = 0
 script = ExtResource("1")
