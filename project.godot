@@ -26,4 +26,4 @@ theme/custom="res://assets/theme/AppTheme.tres"
 [rendering]
 
 renderer/rendering_method="forward_plus"
-environment/defaults/default_clear_color=Color(0.0352941, 0.0509804, 0.0862745, 1)
+environment/defaults/default_clear_color=Color(0.0705882, 0.0901961, 0.0705882, 1)

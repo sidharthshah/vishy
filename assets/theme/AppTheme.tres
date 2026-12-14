@@ -2,23 +2,39 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/PlusJakartaSans.ttf" id="1_1pkpt"]
 
-[sub_resource type="FontVariation" id="FontVariation_itonn"]
+[sub_resource type="FontVariation" id="FontVariation_1pkpt"]
 base_font = ExtResource("1_1pkpt")
 variation_opentype = {
 "wght": 600
 }
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_itonn"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.08470588, 0.11294118, 0.08784314, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.18431373, 0.24705882, 0.1882353, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yiinu"]
 content_margin_left = 20.0
 content_margin_top = 12.0
 content_margin_right = 20.0
 content_margin_bottom = 12.0
-bg_color = Color(0.065882355, 0.09411765, 0.14431374, 1)
+bg_color = Color(0.15952942, 0.19270588, 0.16321568, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.11372549, 0.16078432, 0.24313726, 1)
+border_color = Color(0.5176471, 0.72156864, 0.32941177, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -29,12 +45,12 @@ content_margin_left = 20.0
 content_margin_top = 12.0
 content_margin_right = 20.0
 content_margin_bottom = 12.0
-bg_color = Color(0.13741177, 0.17058824, 0.22956863, 1)
+bg_color = Color(0.105882354, 0.14117648, 0.10980392, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.0627451, 0.7254902, 0.5058824, 1)
+border_color = Color(0.18431373, 0.24705882, 0.1882353, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -45,80 +61,64 @@ content_margin_left = 20.0
 content_margin_top = 12.0
 content_margin_right = 20.0
 content_margin_bottom = 12.0
-bg_color = Color(0.08235294, 0.11764706, 0.18039216, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.11372549, 0.16078432, 0.24313726, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nseno"]
-content_margin_left = 20.0
-content_margin_top = 12.0
-content_margin_right = 20.0
-content_margin_bottom = 12.0
-bg_color = Color(0.074117646, 0.105882354, 0.16235293, 1)
+bg_color = Color(0.09529412, 0.12705882, 0.098823525, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.0627451, 0.7254902, 0.5058824, 1)
+border_color = Color(0.5176471, 0.72156864, 0.32941177, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[sub_resource type="FontVariation" id="FontVariation_e3im1"]
+[sub_resource type="FontVariation" id="FontVariation_nseno"]
 base_font = ExtResource("1_1pkpt")
 variation_opentype = {
 "wght": 500
 }
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fmsfr"]
-bg_color = Color(0.08235294, 0.11764706, 0.18039216, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e3im1"]
+bg_color = Color(0.105882354, 0.14117648, 0.10980392, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.11372549, 0.16078432, 0.24313726, 1)
+border_color = Color(0.18431373, 0.24705882, 0.1882353, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[sub_resource type="FontVariation" id="FontVariation_7hd33"]
+[sub_resource type="FontVariation" id="FontVariation_fmsfr"]
 base_font = ExtResource("1_1pkpt")
 variation_opentype = {
 "wght": 400
 }
 
 [resource]
-default_font = SubResource("FontVariation_7hd33")
+default_font = SubResource("FontVariation_fmsfr")
 default_font_size = 16
-Button/colors/font_color = Color(0.972549, 0.98039216, 0.9882353, 1)
-Button/colors/font_disabled_color = Color(0.5835294, 0.5882353, 0.5929412, 1)
-Button/colors/font_hover_color = Color(0.972549, 0.98039216, 0.9882353, 1)
-Button/colors/font_pressed_color = Color(0.972549, 0.98039216, 0.9882353, 1)
+Button/colors/font_color = Color(0.93333334, 0.9490196, 0.8862745, 1)
+Button/colors/font_disabled_color = Color(0.56, 0.5694118, 0.53176475, 1)
+Button/colors/font_hover_color = Color(0.93333334, 0.9490196, 0.8862745, 1)
+Button/colors/font_pressed_color = Color(0.93333334, 0.9490196, 0.8862745, 1)
 Button/constants/h_separation = 8
 Button/font_sizes/font_size = 14
-Button/fonts/font = SubResource("FontVariation_itonn")
-Button/styles/disabled = SubResource("StyleBoxFlat_yiinu")
-Button/styles/hover = SubResource("StyleBoxFlat_d7lcg")
-Button/styles/normal = SubResource("StyleBoxFlat_nv6qg")
-Button/styles/pressed = SubResource("StyleBoxFlat_nseno")
-Label/colors/font_color = Color(0.972549, 0.98039216, 0.9882353, 1)
+Button/fonts/font = SubResource("FontVariation_1pkpt")
+Button/styles/disabled = SubResource("StyleBoxFlat_itonn")
+Button/styles/hover = SubResource("StyleBoxFlat_yiinu")
+Button/styles/normal = SubResource("StyleBoxFlat_d7lcg")
+Button/styles/pressed = SubResource("StyleBoxFlat_nv6qg")
+Label/colors/font_color = Color(0.93333334, 0.9490196, 0.8862745, 1)
 Label/font_sizes/font_size = 16
-Label/fonts/font = SubResource("FontVariation_e3im1")
-OptionButton/colors/font_color = Color(0.972549, 0.98039216, 0.9882353, 1)
-OptionButton/colors/font_hover_color = Color(0.972549, 0.98039216, 0.9882353, 1)
+Label/fonts/font = SubResource("FontVariation_nseno")
+OptionButton/colors/font_color = Color(0.93333334, 0.9490196, 0.8862745, 1)
+OptionButton/colors/font_hover_color = Color(0.93333334, 0.9490196, 0.8862745, 1)
 OptionButton/font_sizes/font_size = 14
-OptionButton/fonts/font = SubResource("FontVariation_itonn")
-OptionButton/styles/disabled = SubResource("StyleBoxFlat_yiinu")
-OptionButton/styles/hover = SubResource("StyleBoxFlat_d7lcg")
-OptionButton/styles/normal = SubResource("StyleBoxFlat_nv6qg")
-OptionButton/styles/pressed = SubResource("StyleBoxFlat_nseno")
-PanelContainer/styles/panel = SubResource("StyleBoxFlat_fmsfr")
+OptionButton/fonts/font = SubResource("FontVariation_1pkpt")
+OptionButton/styles/disabled = SubResource("StyleBoxFlat_itonn")
+OptionButton/styles/hover = SubResource("StyleBoxFlat_yiinu")
+OptionButton/styles/normal = SubResource("StyleBoxFlat_d7lcg")
+OptionButton/styles/pressed = SubResource("StyleBoxFlat_nv6qg")
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_e3im1")

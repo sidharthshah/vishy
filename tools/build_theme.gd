@@ -8,14 +8,14 @@ extends SceneTree
 ## cards) rather than hand-authoring the .tres text format, which is fragile
 ## for embedded sub-resources.
 
-const C_BG_DEEP := Color("090d16")
-const C_SURFACE_CARD := Color("151e2e")
-const C_RAISED_BORDER := Color("1d293e")
-const C_TEXT_PRIMARY := Color("f8fafc")
-const C_EMERALD := Color("10b981")
-const C_TACTICAL_BLUE := Color("3b82f6")
-const C_GOLD_WARNING := Color("f59e0b")
-const C_BLUNDER_RED := Color("ef4444")
+const C_BG_DEEP := Color("121712")
+const C_SURFACE_CARD := Color("1b241c")
+const C_RAISED_BORDER := Color("2f3f30")
+const C_TEXT_PRIMARY := Color("eef2e2")
+const C_EMERALD := Color("84b854")
+const C_TACTICAL_BLUE := Color("56a89c")
+const C_GOLD_WARNING := Color("e8bd46")
+const C_BLUNDER_RED := Color("d95b52")
 
 func _initialize() -> void:
 	var jakarta: FontFile = load("res://assets/fonts/PlusJakartaSans.ttf")

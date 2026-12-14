@@ -1,7 +1,12 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/ui/MainMenu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/ModeCard.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://assets/pieces/wN.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/pieces/wQ.svg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/pieces/wB.svg" id="5"]
+[ext_resource type="Texture2D" path="res://assets/pieces/wR.svg" id="6"]
+[ext_resource type="Texture2D" path="res://assets/pieces/wK.svg" id="7"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -20,99 +25,167 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Column" type="VBoxContainer" parent="Center"]
+[node name="Shell" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(960, 0)
 layout_mode = 2
-theme_override_constants/separation = 28
+theme_override_constants/separation = 22
 
-[node name="Header" type="VBoxContainer" parent="Center/Column"]
+[node name="HeaderBar" type="HBoxContainer" parent="Center/Shell"]
 layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 6
+theme_override_constants/separation = 16
 
-[node name="TitleRow" type="HBoxContainer" parent="Center/Column/Header"]
+[node name="BrandRow" type="HBoxContainer" parent="Center/Shell/HeaderBar"]
 layout_mode = 2
-alignment = 1
+size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
-[node name="LogoBadge" type="PanelContainer" parent="Center/Column/Header/TitleRow"]
+[node name="LogoBadge" type="PanelContainer" parent="Center/Shell/HeaderBar/BrandRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="LogoPiece" type="TextureRect" parent="Center/Shell/HeaderBar/BrandRow/LogoBadge"]
+layout_mode = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleStack" type="VBoxContainer" parent="Center/Shell/HeaderBar/BrandRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Center/Shell/HeaderBar/BrandRow/TitleStack"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(44, 44)
-
-[node name="LogoGlyph" type="Label" parent="Center/Column/Header/TitleRow/LogoBadge"]
-layout_mode = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-text = "♞"
-theme_override_font_sizes/font_size = 26
-
-[node name="Title" type="Label" parent="Center/Column/Header/TitleRow"]
-unique_name_in_owner = true
-layout_mode = 2
-vertical_alignment = 1
 text = "AI CHESS COACH"
-theme_override_font_sizes/font_size = 30
 
-[node name="Subtitle" type="Label" parent="Center/Column/Header"]
+[node name="Subtitle" type="Label" parent="Center/Shell/HeaderBar/BrandRow/TitleStack"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
-text = "CHOOSE A MODE"
-theme_override_font_sizes/font_size = 14
+text = "Stockfish-powered analysis & structured chess training"
 
-[node name="Grid" type="GridContainer" parent="Center/Column"]
-layout_mode = 2
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 20
-columns = 2
-
-[node name="AnalysisCard" parent="Center/Column/Grid" instance=ExtResource("2")]
+[node name="EngineStatusPill" type="PanelContainer" parent="Center/Shell/HeaderBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 112)
 layout_mode = 2
+size_flags_vertical = 4
+
+[node name="StatusRow" type="HBoxContainer" parent="Center/Shell/HeaderBar/EngineStatusPill"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EngineDot" type="Panel" parent="Center/Shell/HeaderBar/EngineStatusPill/StatusRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(8, 8)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="EngineStatusLabel" type="Label" parent="Center/Shell/HeaderBar/EngineStatusPill/StatusRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "STOCKFISH READY"
+
+[node name="AnalysisCard" parent="Center/Shell" instance=ExtResource("2")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(960, 168)
+layout_mode = 2
+icon_texture = ExtResource("4")
 icon_glyph = "♛"
 title_text = "Live Analysis Board"
-badge_text = "REAL-TIME AI"
+badge_text = "LIVE ENGINE · MULTIPV 3"
+description_text = "Explore positions freely with a live Stockfish evaluation bar and real-time candidate move arrows."
+meta_text = "Real-time depth & best-line overlays"
+shortcut_hint = "1"
+cta_text = "Open Board"
+is_hero = true
 
-[node name="BoardVisionCard" parent="Center/Column/Grid" instance=ExtResource("2")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 112)
+[node name="SectionHeader" type="HBoxContainer" parent="Center/Shell"]
 layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SectionLabel" type="Label" parent="Center/Shell/SectionHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TRAINING CURRICULUM"
+
+[node name="SectionLine" type="ColorRect" parent="Center/Shell/SectionHeader"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Grid" type="GridContainer" parent="Center/Shell"]
+layout_mode = 2
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 18
+columns = 2
+
+[node name="BoardVisionCard" parent="Center/Shell/Grid" instance=ExtResource("2")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(471, 152)
+layout_mode = 2
+icon_texture = ExtResource("5")
 icon_glyph = "◎"
 title_text = "Board Vision Drills"
 badge_text = "COGNITIVE SPEED"
-accent_color = Color(0.231373, 0.509804, 0.964706, 1)
+description_text = "Sharpen square coordinate fluency and light/dark color instincts with timed flash drills."
+meta_text = "2 drill modes · Live accuracy"
+shortcut_hint = "2"
+accent_color = Color(0.337255, 0.658824, 0.611765, 1)
 
-[node name="OpeningCard" parent="Center/Column/Grid" instance=ExtResource("2")]
+[node name="OpeningCard" parent="Center/Shell/Grid" instance=ExtResource("2")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 112)
+custom_minimum_size = Vector2(471, 152)
 layout_mode = 2
+icon_texture = ExtResource("3")
 icon_glyph = "♜"
 title_text = "Opening Trainer"
 badge_text = "THEORY & LINES"
-accent_color = Color(0.960784, 0.619608, 0.0431373, 1)
+description_text = "Learn classical opening lines with move-by-move key ideas, then test your recall from memory."
+meta_text = "Book lines · Guided & Test"
+shortcut_hint = "3"
+accent_color = Color(0.909804, 0.741176, 0.27451, 1)
 
-[node name="EndgameCard" parent="Center/Column/Grid" instance=ExtResource("2")]
+[node name="EndgameCard" parent="Center/Shell/Grid" instance=ExtResource("2")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 112)
+custom_minimum_size = Vector2(471, 152)
 layout_mode = 2
+icon_texture = ExtResource("6")
 icon_glyph = "♟"
 title_text = "Endgame Trainer"
 badge_text = "SCENARIOS"
-accent_color = Color(0.231373, 0.509804, 0.964706, 1)
+description_text = "Convert winning positions and hold tough draws with every move verified at Stockfish depth 20+."
+meta_text = "Scenarios · Engine-verified"
+shortcut_hint = "4"
+accent_color = Color(0.788235, 0.545098, 0.356863, 1)
 
-[node name="PuzzleCard" parent="Center/Column/Grid" instance=ExtResource("2")]
+[node name="PuzzleCard" parent="Center/Shell/Grid" instance=ExtResource("2")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 112)
+custom_minimum_size = Vector2(471, 152)
 layout_mode = 2
+icon_texture = ExtResource("7")
 icon_glyph = "♚"
 title_text = "Chess Puzzles"
 badge_text = "FORCED MATES"
-accent_color = Color(0.937255, 0.266667, 0.266667, 1)
+description_text = "Spot forcing tactical checkmates with automatic opponent defenses and instant move feedback."
+meta_text = "Forced mates · Mate in 2–3"
+shortcut_hint = "5"
+accent_color = Color(0.85098, 0.356863, 0.321569, 1)
 
-[node name="QuitButton" type="Button" parent="Center/Column"]
+[node name="FooterBar" type="HBoxContainer" parent="Center/Shell"]
+layout_mode = 2
+
+[node name="ShortcutLegend" type="Label" parent="Center/Shell/FooterBar"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
-custom_minimum_size = Vector2(0, 44)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+text = "Press 1–5 to launch a mode  ·  Esc to quit"
+
+[node name="QuitButton" type="Button" parent="Center/Shell/FooterBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 38)
+layout_mode = 2
 text = "Quit"
