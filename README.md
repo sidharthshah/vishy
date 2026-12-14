@@ -23,8 +23,8 @@ update in real time.
 
 **Board Vision Drills**
 Sharpen how fast you can find squares and read colors/ranks in timed (30–120s)
-or unlimited sessions, with live accuracy, reaction-time stats, and
-performance-over-time tracking.
+or unlimited sessions, with **Adaptive Focus (SRS)** targeting your slowest or
+missed squares, an **8×8 weakness heatmap**, and performance-over-time tracking.
 
 ![Board Vision Drills](docs/screenshots/board_vision.png)
 
@@ -54,9 +54,11 @@ mates, and more) with every move checked against the engine.
 <td colspan="2">
 
 **Chess Puzzles**
-Solve randomly sampled forced-mate puzzles (mate in 1–3) in timed or unlimited
-sessions — every puzzle is verified against Stockfish, with animated
-step-by-step solution playback, missed-puzzle review, and performance tracking.
+Solve forced-mate puzzles (mate in 1–3) in timed or unlimited sessions with
+**Smart Review (SRS)** spaced repetition (automatically scheduling missed
+puzzles for review and expanding intervals on clean solves) or **Random Mix** —
+complete with animated step-by-step solution playback, missed-puzzle review, and
+performance tracking.
 
 ![Chess Puzzles](docs/screenshots/puzzle_trainer.png)
 

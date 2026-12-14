@@ -34,6 +34,7 @@ func _check(label: String, condition: bool, detail: String = "") -> void:
 func _initialize() -> void:
 	_test_board_vision_coordinate_and_color()
 	_test_board_vision_metrics_store()
+	_test_board_vision_mastery_store()
 	_test_board_vision_hanging_pieces()
 	_test_board_vision_pins()
 	_test_board_vision_checks_available()
@@ -144,6 +145,32 @@ func _test_board_vision_metrics_store() -> void:
 	_check("Personal best computed for mode+duration", reloaded.personal_best_correct("coordinate", 60) == 24)
 	var agg := reloaded.aggregate_stats("coordinate", 60)
 	_check("Aggregate stats compute avg accuracy", abs(float(agg["avg_accuracy"]) - 93.0) < 0.1)
+
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(tmp_path)
+
+func _test_board_vision_mastery_store() -> void:
+	var tmp_path := "/tmp/vishy_test_bv_mastery.json"
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(tmp_path)
+
+	var store := BoardVisionMasteryStore.new(tmp_path)
+	store.load_data()
+	for _i in range(4):
+		store.record_attempt("white", 28, true, 0.55)
+		store.record_attempt("white", 49, false, 2.4)
+	_check("Missed/slow square has much higher weakness than mastered square",
+		store.square_weakness("white", 49) > store.square_weakness("white", 28) + 0.4)
+	_check("Black perspective remains independent of White perspective",
+		store.total_recorded_attempts("black") == 0 and store.total_recorded_attempts("white") == 8)
+	_check("Weak square count detects b7", store.weak_square_count("white") >= 1)
+	_check("Mastery store saves to disk", store.save_data())
+
+	var reloaded := BoardVisionMasteryStore.new(tmp_path)
+	reloaded.load_data()
+	_check("Reloaded mastery store preserves attempts", reloaded.total_recorded_attempts("white") == 8)
+	var picked := reloaded.pick_adaptive_square("white", 28)
+	_check("Adaptive picker respects exclude_sq and returns valid square", picked >= 0 and picked < 64 and picked != 28)
 
 	if FileAccess.file_exists(tmp_path):
 		DirAccess.remove_absolute(tmp_path)
@@ -329,6 +356,33 @@ func _test_puzzle_sampling_and_metrics() -> void:
 	_check("Puzzle personal best solved computed", reloaded.personal_best_solved("all", 180) == 9)
 	if FileAccess.file_exists(tmp_path):
 		DirAccess.remove_absolute(tmp_path)
+
+	# Verify PuzzleSrsStore scheduling and persistence
+	var srs_path := "/tmp/vishy_test_puzzle_srs.json"
+	if FileAccess.file_exists(srs_path):
+		DirAccess.remove_absolute(srs_path)
+	var srs := PuzzleSrsStore.new(srs_path)
+	srs.load_data()
+	var t0 := 1700000000
+	var c1 := srs.record_outcome("p1", "clean", t0)
+	_check("Clean solve advances SRS box to 1 (1 day interval)", int(c1["box"]) == 1 and int(c1["next_due_ts"]) == t0 + 86400)
+	var c1b := srs.record_outcome("p1", "clean", t0 + 86400)
+	_check("Second clean solve advances SRS box to 2 (3 day interval)", int(c1b["box"]) == 2 and int(c1b["next_due_ts"]) == t0 + 86400 + 3 * 86400)
+	var c2 := srs.record_outcome("p2", "missed", t0)
+	_check("Missed puzzle resets to box 0 (due immediately)", int(c2["box"]) == 0 and int(c2["lapses"]) == 1)
+	var c3 := srs.record_outcome("p3", "mistake", t0)
+	_check("Mistake solve sets box 1 (short 1-day review)", int(c3["box"]) == 1)
+
+	var pool := [{"id": "p1"}, {"id": "p2"}, {"id": "p3"}, {"id": "p4"}]
+	var smart_q := srs.build_smart_queue(pool, t0 + 10)
+	_check("Smart queue puts due missed puzzle first", str(smart_q[0]["id"]) == "p2")
+	_check("Smart queue puts unseen puzzle before future-scheduled ones", str(smart_q[1]["id"]) == "p4")
+
+	var srs_reloaded := PuzzleSrsStore.new(srs_path)
+	srs_reloaded.load_data()
+	_check("Reloaded SRS store preserves due count", srs_reloaded.count_due(pool, t0 + 10) == 1)
+	if FileAccess.file_exists(srs_path):
+		DirAccess.remove_absolute(srs_path)
 
 func _test_puzzle_dataset_is_legal_and_mates() -> void:
 	var t := PuzzleTrainer.new()

@@ -12,6 +12,10 @@ const MODE_OPTIONS := [
 	{"label": "Coordinate Flash", "id": Mode.COORDINATE},
 	{"label": "Color / Rank Flash", "id": Mode.COLOR_RANK},
 ]
+const QUEUE_OPTIONS := [
+	{"label": "Adaptive Focus (SRS)", "key": "adaptive"},
+	{"label": "Random", "key": "random"},
+]
 const DURATION_OPTIONS := [
 	{"label": "30s", "seconds": 30},
 	{"label": "60s", "seconds": 60},
@@ -46,13 +50,17 @@ const DEFAULT_DURATION_SECONDS := 60
 
 var drill := BoardVisionDrill.new()
 var metrics_store := BoardVisionMetricsStore.new()
+var mastery_store := BoardVisionMasteryStore.new()
 var mode: int = Mode.COORDINATE
+var queue_mode: String = "adaptive"
 var duration_limit_sec: int = DEFAULT_DURATION_SECONDS
 var session_state: int = SessionState.SETUP
 var session_elapsed_sec: float = 0.0
 var timer_paused: bool = false
 var current_prompt: Dictionary = {}
 var prompt_start_ms: int = 0
+var last_target_sq: int = -1
+var micro_srs_queue: Array = []        # [{sq: int, due_after: int}] within-session retries
 
 # Sidebar stat tiles
 var stat_tiles: Dictionary = {}        # key -> {card, title, value}
@@ -60,6 +68,7 @@ var stat_tiles: Dictionary = {}        # key -> {card, title, value}
 # Setup card overlay references
 var setup_layer: CenterContainer
 var mode_buttons: Dictionary = {}      # Mode -> Button
+var queue_buttons: Dictionary = {}     # queue_mode -> Button
 var duration_buttons: Dictionary = {}  # seconds -> Button
 var setup_meta_label: Label
 var start_drill_button: Button
@@ -72,6 +81,8 @@ var overlay_best_badge: PanelContainer
 var overlay_best_badge_label: Label
 var kpi_labels: Array = []
 var history_chart: BoardVisionHistoryChart
+var heatmap_widget: BoardVisionHeatmap
+var heatmap_title_label: Label
 var recent_list: VBoxContainer
 var play_again_button: Button
 var change_settings_button: Button
@@ -79,6 +90,7 @@ var close_overlay_button: Button
 
 func _ready() -> void:
 	metrics_store.load_history()
+	mastery_store.load_data()
 
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
 	ScreenChrome.style_board_controls(flip_button, coord_toggle)
@@ -163,6 +175,8 @@ func _process(delta: float) -> void:
 func _on_flip_pressed() -> void:
 	board.flip_board()
 	_update_perspective_indicator()
+	if session_state == SessionState.SETUP:
+		_refresh_setup_card()
 
 func _on_end_session_pressed() -> void:
 	if session_state == SessionState.ACTIVE and drill.total_attempts() > 0:
@@ -195,6 +209,8 @@ func _enter_setup() -> void:
 
 func _start_session() -> void:
 	drill.reset()
+	micro_srs_queue.clear()
+	last_target_sq = -1
 	session_state = SessionState.ACTIVE
 	session_elapsed_sec = 0.0
 	timer_paused = false
@@ -210,13 +226,39 @@ func _start_session() -> void:
 
 func _next_prompt() -> void:
 	if mode == Mode.COORDINATE:
-		current_prompt = drill.generate_coordinate_prompt()
+		var chosen_sq := _choose_next_coordinate_square()
+		last_target_sq = chosen_sq
+		current_prompt = {"kind": "coordinate", "target_square": chosen_sq, "text": "Find %s" % ChessBoardState.square_name(chosen_sq)}
 		prompt_label.add_theme_font_size_override("font_size", 32)
 	else:
 		current_prompt = drill.generate_color_rank_prompt()
 		prompt_label.add_theme_font_size_override("font_size", 19)
 	prompt_label.text = current_prompt["text"]
 	prompt_start_ms = Time.get_ticks_msec()
+
+func _choose_next_coordinate_square() -> int:
+	# Within-session micro-SRS: decrement counters and surface due retries first
+	if queue_mode == "adaptive" and not micro_srs_queue.is_empty():
+		var due_idx := -1
+		for i in range(micro_srs_queue.size()):
+			micro_srs_queue[i]["due_after"] = int(micro_srs_queue[i]["due_after"]) - 1
+			if due_idx == -1 and int(micro_srs_queue[i]["due_after"]) <= 0 and int(micro_srs_queue[i]["sq"]) != last_target_sq:
+				due_idx = i
+		if due_idx != -1:
+			var sq := int(micro_srs_queue[due_idx]["sq"])
+			micro_srs_queue.remove_at(due_idx)
+			return sq
+
+	if queue_mode == "adaptive":
+		return mastery_store.pick_adaptive_square(_perspective_key(), last_target_sq)
+
+	var rsq := randi() % 64
+	if rsq == last_target_sq:
+		rsq = (rsq + 1 + randi() % 63) % 64
+	return rsq
+
+func _perspective_key() -> String:
+	return "white" if board.board_is_white_at_bottom else "black"
 
 func _on_square_clicked(sq: int) -> void:
 	if overlay_backdrop.visible or session_state != SessionState.ACTIVE:
@@ -226,8 +268,20 @@ func _on_square_clicked(sq: int) -> void:
 	var correct: bool
 	if mode == Mode.COORDINATE:
 		correct = drill.answer_coordinate_prompt(current_prompt, sq, elapsed)
+		var target_sq := int(current_prompt["target_square"])
+		mastery_store.record_attempt(_perspective_key(), target_sq, correct, elapsed)
+		if not correct and queue_mode == "adaptive":
+			# Schedule a within-session micro-SRS retry 3-5 prompts later
+			var already_queued := false
+			for item in micro_srs_queue:
+				if int(item["sq"]) == target_sq:
+					already_queued = true
+					break
+			if not already_queued:
+				micro_srs_queue.append({"sq": target_sq, "due_after": 3 + (randi() % 3)})
 	else:
 		correct = drill.answer_color_rank_prompt(current_prompt, sq, elapsed)
+		mastery_store.record_attempt(_perspective_key(), sq, correct, elapsed)
 
 	if correct:
 		feedback_label.text = "Correct! (%.2fs)" % elapsed
@@ -246,19 +300,21 @@ func _finish_session() -> void:
 	_update_controls_state()
 
 	var mode_key := _mode_key()
-	var prev_best := metrics_store.personal_best_correct(mode_key, duration_limit_sec)
-	var prev_count := metrics_store.filter_sessions(mode_key, duration_limit_sec).size()
+	var prev_best := metrics_store.personal_best_correct(mode_key, duration_limit_sec, queue_mode)
+	var prev_count := metrics_store.filter_sessions(mode_key, duration_limit_sec, queue_mode).size()
 	var summary := drill.build_session_summary(
 		mode_key,
 		duration_limit_sec,
 		session_elapsed_sec,
-		"white" if board.board_is_white_at_bottom else "black",
+		_perspective_key(),
 		board.coordinate_mode != BoardView.CoordinateMode.OFF
 	)
+	summary["queue_mode"] = queue_mode
 
 	var is_new_best := false
 	if drill.total_attempts() > 0:
 		metrics_store.record_session(summary)
+		mastery_store.save_data()
 		is_new_best = prev_count > 0 and int(summary["correct"]) > prev_best
 
 	_update_stats_panel()
@@ -323,7 +379,7 @@ func _update_controls_state() -> void:
 func _update_stats_panel() -> void:
 	var attempts := drill.total_attempts()
 	var correct := drill.total_correct()
-	var best := metrics_store.personal_best_correct(_mode_key(), duration_limit_sec)
+	var best := metrics_store.personal_best_correct(_mode_key(), duration_limit_sec, queue_mode)
 
 	(stat_tiles["score"]["value"] as Label).text = "%d / %d" % [correct, attempts]
 	(stat_tiles["score"]["value"] as Label).add_theme_color_override("font_color", Palette.AI_EMERALD if correct > 0 else Palette.TEXT_PRIMARY)
@@ -440,6 +496,31 @@ func _build_setup_card() -> void:
 	dur_section.add_theme_constant_override("separation", 8)
 	col.add_child(dur_section)
 
+	var queue_section := VBoxContainer.new()
+	queue_section.add_theme_constant_override("separation", 8)
+	col.add_child(queue_section)
+
+	var queue_heading := Label.new()
+	queue_heading.text = "PRACTICE FOCUS"
+	ScreenChrome.style_section_label(queue_heading)
+	queue_section.add_child(queue_heading)
+
+	var queue_row := HBoxContainer.new()
+	queue_row.add_theme_constant_override("separation", 10)
+	queue_section.add_child(queue_row)
+
+	for opt in QUEUE_OPTIONS:
+		var qkey: String = opt["key"]
+		var btn := Button.new()
+		btn.text = opt["label"]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 38)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.pressed.connect(func(): _select_queue_mode(qkey))
+		queue_row.add_child(btn)
+		queue_buttons[qkey] = btn
+
 	var dur_heading := Label.new()
 	dur_heading.text = "TIME LIMIT"
 	ScreenChrome.style_section_label(dur_heading)
@@ -489,6 +570,11 @@ func _select_mode(new_mode: int) -> void:
 	_refresh_setup_card()
 	_update_stats_panel()
 
+func _select_queue_mode(new_qmode: String) -> void:
+	queue_mode = new_qmode
+	_refresh_setup_card()
+	_update_stats_panel()
+
 func _select_duration(seconds: int) -> void:
 	duration_limit_sec = seconds
 	_update_timer_display()
@@ -498,20 +584,29 @@ func _select_duration(seconds: int) -> void:
 func _refresh_setup_card() -> void:
 	for opt_id in mode_buttons:
 		_style_chip_button(mode_buttons[opt_id], opt_id == mode)
+	for qkey in queue_buttons:
+		_style_chip_button(queue_buttons[qkey], qkey == queue_mode)
 	for secs in duration_buttons:
 		_style_chip_button(duration_buttons[secs], secs == duration_limit_sec)
 
-	var agg := metrics_store.aggregate_stats(_mode_key(), duration_limit_sec)
+	var agg := metrics_store.aggregate_stats(_mode_key(), duration_limit_sec, queue_mode)
 	var count := int(agg["session_count"])
+	var weak_count := mastery_store.weak_square_count(_perspective_key())
+	var q_label := "Adaptive Focus" if queue_mode == "adaptive" else "Random"
 	if count == 0:
-		setup_meta_label.text = "%s · %s · No sessions recorded yet" % [
+		var weak_note := "  ·  %d weak sq" % weak_count if weak_count > 0 else ""
+		setup_meta_label.text = "%s · %s · %s%s" % [
 			_mode_display_name(_mode_key()),
+			q_label,
 			_duration_display_name(duration_limit_sec),
+			weak_note,
 		]
 	else:
-		setup_meta_label.text = "Best: %d correct  ·  Avg accuracy: %.0f%%  ·  %d %s" % [
+		setup_meta_label.text = "Best (%s): %d  ·  Avg acc: %.0f%%  ·  %d weak sq  ·  %d %s" % [
+			q_label,
 			int(agg["best_correct"]),
 			float(agg["avg_accuracy"]),
+			weak_count,
 			count,
 			"session" if count == 1 else "sessions",
 		]
@@ -561,7 +656,7 @@ func _build_summary_overlay() -> void:
 	overlay_backdrop.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(720, 520)
+	card.custom_minimum_size = Vector2(780, 540)
 	ScreenChrome.style_sidebar_panel(card)
 	center.add_child(card)
 
@@ -622,8 +717,17 @@ func _build_summary_overlay() -> void:
 		kpi_row.add_child(tile["card"])
 		kpi_labels.append(tile)
 
+	var visuals_row := HBoxContainer.new()
+	visuals_row.add_theme_constant_override("separation", 18)
+	root_box.add_child(visuals_row)
+
+	var chart_col := VBoxContainer.new()
+	chart_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chart_col.add_theme_constant_override("separation", 6)
+	visuals_row.add_child(chart_col)
+
 	var chart_header := HBoxContainer.new()
-	root_box.add_child(chart_header)
+	chart_col.add_child(chart_header)
 
 	var chart_title := Label.new()
 	chart_title.text = "PERFORMANCE OVER TIME"
@@ -632,22 +736,36 @@ func _build_summary_overlay() -> void:
 	chart_header.add_child(chart_title)
 
 	var legend_pace := Label.new()
-	legend_pace.text = "● Pace (/min)   "
+	legend_pace.text = "● Pace  "
 	legend_pace.add_theme_font_override("font", ScreenChrome.FONT_MONO)
-	legend_pace.add_theme_font_size_override("font_size", 11)
+	legend_pace.add_theme_font_size_override("font_size", 10)
 	legend_pace.add_theme_color_override("font_color", Palette.AI_EMERALD)
 	chart_header.add_child(legend_pace)
 
 	var legend_acc := Label.new()
-	legend_acc.text = "● Accuracy (%)"
+	legend_acc.text = "● Acc%"
 	legend_acc.add_theme_font_override("font", ScreenChrome.FONT_MONO)
-	legend_acc.add_theme_font_size_override("font_size", 11)
+	legend_acc.add_theme_font_size_override("font_size", 10)
 	legend_acc.add_theme_color_override("font_color", Palette.TACTICAL_BLUE)
 	chart_header.add_child(legend_acc)
 
 	history_chart = BoardVisionHistoryChart.new()
-	history_chart.custom_minimum_size = Vector2(0, 155)
-	root_box.add_child(history_chart)
+	history_chart.custom_minimum_size = Vector2(0, 175)
+	chart_col.add_child(history_chart)
+
+	var heatmap_col := VBoxContainer.new()
+	heatmap_col.custom_minimum_size = Vector2(195, 0)
+	heatmap_col.add_theme_constant_override("separation", 6)
+	visuals_row.add_child(heatmap_col)
+
+	heatmap_title_label = Label.new()
+	heatmap_title_label.text = "SQUARE HEATMAP"
+	ScreenChrome.style_section_label(heatmap_title_label)
+	heatmap_col.add_child(heatmap_title_label)
+
+	heatmap_widget = BoardVisionHeatmap.new()
+	heatmap_widget.custom_minimum_size = Vector2(180, 175)
+	heatmap_col.add_child(heatmap_widget)
 
 	var recent_title := Label.new()
 	recent_title.text = "RECENT SESSIONS"
@@ -688,10 +806,13 @@ func _build_summary_overlay() -> void:
 func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> void:
 	var mode_key := str(summary.get("mode", _mode_key()))
 	var dur_sec := int(summary.get("duration_limit_sec", duration_limit_sec))
+	var qmode := str(summary.get("queue_mode", queue_mode))
+	var q_label := "Adaptive Focus" if qmode == "adaptive" else "Random"
 
 	overlay_title.text = "Session Complete"
-	overlay_subtitle.text = "%s  ·  %s  ·  %.1fs elapsed" % [
+	overlay_subtitle.text = "%s  ·  %s  ·  %s  ·  %.1fs elapsed" % [
 		_mode_display_name(mode_key),
+		q_label,
 		_duration_display_name(dur_sec),
 		float(summary.get("elapsed_sec", 0.0)),
 	]
@@ -702,8 +823,10 @@ func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> vo
 	_set_kpi(2, "AVG REACTION", "%.2fs" % float(summary.get("avg_reaction_sec", 0.0)), Palette.TEXT_PRIMARY)
 	_set_kpi(3, "PACE", "%.1f / min" % float(summary.get("correct_per_min", 0.0)), Palette.GOLD_WARNING)
 
-	history_chart.set_sessions(metrics_store.recent_sessions(mode_key, dur_sec, 12))
-	_populate_recent_list(metrics_store.recent_sessions(mode_key, dur_sec, 5))
+	history_chart.set_sessions(metrics_store.recent_sessions(mode_key, dur_sec, 12, qmode))
+	heatmap_title_label.text = "HEATMAP (%s)" % ("WHITE" if _perspective_key() == "white" else "BLACK")
+	heatmap_widget.set_data(mastery_store, _perspective_key())
+	_populate_recent_list(metrics_store.recent_sessions(mode_key, dur_sec, 5, qmode))
 
 	close_overlay_button.visible = false
 	change_settings_button.visible = true
@@ -712,12 +835,14 @@ func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> vo
 
 func _show_history_overlay() -> void:
 	var mode_key := _mode_key()
-	var agg := metrics_store.aggregate_stats(mode_key, duration_limit_sec)
+	var agg := metrics_store.aggregate_stats(mode_key, duration_limit_sec, queue_mode)
 	var session_count := int(agg["session_count"])
+	var q_label := "Adaptive Focus" if queue_mode == "adaptive" else "Random"
 
 	overlay_title.text = "Performance Over Time"
-	overlay_subtitle.text = "%s  ·  %s  ·  %d recorded %s" % [
+	overlay_subtitle.text = "%s  ·  %s  ·  %s  ·  %d recorded %s" % [
 		_mode_display_name(mode_key),
+		q_label,
 		_duration_display_name(duration_limit_sec),
 		session_count,
 		"session" if session_count == 1 else "sessions",
@@ -729,8 +854,10 @@ func _show_history_overlay() -> void:
 	_set_kpi(2, "AVG REACTION", "--" if session_count == 0 else "%.2fs" % float(agg["avg_reaction_sec"]), Palette.TEXT_PRIMARY)
 	_set_kpi(3, "BEST PACE", "--" if session_count == 0 else "%.1f / min" % float(agg["best_cpm"]), Palette.GOLD_WARNING)
 
-	history_chart.set_sessions(metrics_store.recent_sessions(mode_key, duration_limit_sec, 12))
-	_populate_recent_list(metrics_store.recent_sessions(mode_key, duration_limit_sec, 5))
+	history_chart.set_sessions(metrics_store.recent_sessions(mode_key, duration_limit_sec, 12, queue_mode))
+	heatmap_title_label.text = "HEATMAP (%s)" % ("WHITE" if _perspective_key() == "white" else "BLACK")
+	heatmap_widget.set_data(mastery_store, _perspective_key())
+	_populate_recent_list(metrics_store.recent_sessions(mode_key, duration_limit_sec, 5, queue_mode))
 
 	close_overlay_button.visible = true
 	change_settings_button.visible = false

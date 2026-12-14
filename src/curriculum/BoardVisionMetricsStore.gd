@@ -54,7 +54,7 @@ func record_session(summary: Dictionary) -> bool:
 		sessions = sessions.slice(sessions.size() - MAX_STORED_SESSIONS)
 	return save_history()
 
-func filter_sessions(mode: String = "", duration_limit_sec: int = -1) -> Array:
+func filter_sessions(mode: String = "", duration_limit_sec: int = -1, queue_mode: String = "") -> Array:
 	var result: Array = []
 	for s in sessions:
 		if not (s is Dictionary):
@@ -63,25 +63,27 @@ func filter_sessions(mode: String = "", duration_limit_sec: int = -1) -> Array:
 			continue
 		if duration_limit_sec >= 0 and int(s.get("duration_limit_sec", -1)) != duration_limit_sec:
 			continue
+		if queue_mode != "" and str(s.get("queue_mode", "random")) != queue_mode:
+			continue
 		result.append(s)
 	return result
 
-func recent_sessions(mode: String = "", duration_limit_sec: int = -1, limit: int = 12) -> Array:
-	var filtered := filter_sessions(mode, duration_limit_sec)
+func recent_sessions(mode: String = "", duration_limit_sec: int = -1, limit: int = 12, queue_mode: String = "") -> Array:
+	var filtered := filter_sessions(mode, duration_limit_sec, queue_mode)
 	if filtered.size() <= limit:
 		return filtered
 	return filtered.slice(filtered.size() - limit)
 
-func personal_best_correct(mode: String, duration_limit_sec: int) -> int:
+func personal_best_correct(mode: String, duration_limit_sec: int, queue_mode: String = "") -> int:
 	var best := 0
-	for s in filter_sessions(mode, duration_limit_sec):
+	for s in filter_sessions(mode, duration_limit_sec, queue_mode):
 		var c := int(s.get("correct", 0))
 		if c > best:
 			best = c
 	return best
 
-func aggregate_stats(mode: String = "", duration_limit_sec: int = -1) -> Dictionary:
-	var filtered := filter_sessions(mode, duration_limit_sec)
+func aggregate_stats(mode: String = "", duration_limit_sec: int = -1, queue_mode: String = "") -> Dictionary:
+	var filtered := filter_sessions(mode, duration_limit_sec, queue_mode)
 	var count := filtered.size()
 	if count == 0:
 		return {

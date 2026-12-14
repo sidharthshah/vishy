@@ -7,11 +7,11 @@ This file captures the architectural, UX, and workflow decisions for **AI Chess 
 - **Engine / Core (`src/core/`)**: Pure GDScript chess state, move validation, and SAN notation (`ChessBoardState`, `MoveValidator`, `SanNotation`). UI-agnostic so all logic can be tested headlessly.
 - **UCI Engine (`src/engine/`)**: `StockfishLocator` (finds `stockfish` on PATH / Homebrew / `bin/`) and `UciWorker` (async Stockfish process wrapper).
 - **Curriculum & Persistence (`src/curriculum/`)**:
-  - `BoardVisionDrill` + `BoardVisionMetricsStore` (`user://board_vision_history.json`)
-  - `PuzzleTrainer` + `PuzzleMetricsStore` (`user://puzzle_history.json`)
+  - `BoardVisionDrill` + `BoardVisionMetricsStore` (`user://board_vision_history.json`) + `BoardVisionMasteryStore` (`user://board_vision_mastery.json`)
+  - `PuzzleTrainer` + `PuzzleMetricsStore` (`user://puzzle_history.json`) + `PuzzleSrsStore` (`user://puzzle_srs.json`)
   - `OpeningTrainer` (`assets/data/openings.json`)
   - `EndgameTrainer` (`assets/data/endgames.json`)
-- **UI (`src/ui/`)**: `MainMenu`, `AnalysisBoard`, `BoardVisionScreen`, `OpeningTrainerScreen`, `EndgameTrainerScreen`, `PuzzleTrainerScreen`, plus reusable components (`BoardView`, `EvalBar`, `ModeCard`, `BoardVisionHistoryChart`, `Palette`, `ScreenChrome`).
+- **UI (`src/ui/`)**: `MainMenu`, `AnalysisBoard`, `BoardVisionScreen`, `OpeningTrainerScreen`, `EndgameTrainerScreen`, `PuzzleTrainerScreen`, plus reusable components (`BoardView`, `EvalBar`, `ModeCard`, `BoardVisionHistoryChart`, `BoardVisionHeatmap`, `Palette`, `ScreenChrome`).
 
 ## 2. UI & Design System Rules
 
@@ -28,14 +28,14 @@ This file captures the architectural, UX, and workflow decisions for **AI Chess 
 
 ### Board Vision Drills (`BoardVisionScreen`)
 - **Coordinates & Perspective**: Defaults to `Coordinates: Off` (user can switch `On` / `Off` / `Hover`). Uses `board.set_show_side_bars(true)` (top/bottom White ivory & Black charcoal edge bars) + `WHITE'S VIEW` / `BLACK'S VIEW` pill so board orientation is unmistakable without coordinates.
-- **3-Phase Workflow**:
-  1. **Setup Card** (centered over the board column): 1-click segmented pills for **Drill Mode** (`Coordinate Flash`, `Color / Rank Flash`) and **Time Limit** (`30s`, `60s`, `90s`, `120s`, `No Limit`) + explicit **`Start Drill`** (`Space` / `Enter`). Board clicks never start the clock during setup.
-  2. **Active Drill**: Live countdown/elapsed timer, prominent target prompt card, 2×2 live stats (`Score`, `Accuracy`, `Avg Reaction`, `Best`), and `End Session` / `Settings` / `Performance History`.
-  3. **End-of-Session Summary & History**: KPI cards, `NEW PERSONAL BEST` badge, custom-drawn `BoardVisionHistoryChart` (Pace `/min` + Accuracy `%`), and recent sessions list persisted to `user://board_vision_history.json`.
+- **3-Phase Workflow & Adaptive SRS**:
+  1. **Setup Card** (centered over the board column): 1-click segmented pills for **Drill Mode** (`Coordinate Flash`, `Color / Rank Flash`), **Practice Focus** (`Adaptive Focus (SRS)` vs `Random`), and **Time Limit** (`30s`, `60s`, `90s`, `120s`, `No Limit`) + explicit **`Start Drill`** (`Space` / `Enter`). Board clicks never start the clock during setup.
+  2. **Active Drill**: Live countdown/elapsed timer, prominent target prompt card, 2×2 live stats (`Score`, `Accuracy`, `Avg Reaction`, `Best` separated by focus mode), within-session micro-SRS retrying missed squares 3–5 prompts later, and `End Session` / `Settings` / `Performance History`.
+  3. **End-of-Session Summary & History**: KPI cards, `NEW PERSONAL BEST` badge, custom-drawn `BoardVisionHistoryChart` (Pace `/min` + Accuracy `%`) paired with an **8×8 `BoardVisionHeatmap`** (tracked independently for White's and Black's views in `user://board_vision_mastery.json`), and recent sessions list persisted to `user://board_vision_history.json`.
 
 ### Chess Puzzles (`PuzzleTrainerScreen`)
 - **Puzzle Dataset (`assets/data/puzzles.json`)**: 48 Stockfish-verified forced-mate puzzles across **Mate in 1–3**, including both **White-to-move** and **Black-to-move** positions. Keep `puzzles[0]` (`mate2-queen-bishop-1`) at index 0 for `tests/test_curriculum.gd`.
-- **Random Sampling & Auto-Orientation**: Every session calls `trainer.sample_random_queue(mate_in_filter)` for a fresh shuffle and auto-flips the board to match the puzzle's side to move.
+- **Spaced Repetition (`PuzzleSrsStore`) & Random Sampling**: Setup Card offers **Review Order** pills (`Smart Review (SRS)` vs `Random Mix`). `Smart Review (SRS)` serves due reviews first (Leitner boxes `0/1/3/7/14/30d`, graded automatically from clean solves, mistake solves, and misses in `user://puzzle_srs.json`), then shuffles unseen puzzles; `Random Mix` calls `trainer.sample_random_queue(mate_in_filter)`. Both auto-flip the board to match the puzzle's side to move and track Personal Bests separately.
 - **3-Phase Workflow**: Mirrors Board Vision (`Setup Card` with Difficulty `All Mates` / `Mate in 1` / `Mate in 2` / `Mate in 3` + Time Limit `60s` / `3 min` / `5 min` / `10 min` / `No Limit` → `Active Session` → `Summary & Performance Over Time` persisted to `user://puzzle_history.json`).
 - **Animated Solution Review (Both Mid-Session & End-of-Session)**:
   - Mid-session **`Show Solution`**: marks puzzle missed (resets streak), animates the full forced-mate line ply-by-ply using `BoardView.animate_piece_move()` with green (player) / blue (opponent) arrows, highlights the active SAN move, and exposes **`Replay`** + **`Next Puzzle`**.

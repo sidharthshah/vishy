@@ -12,6 +12,10 @@ const DIFFICULTY_OPTIONS := [
 	{"label": "Mate in 2", "mate_in": 2, "key": "mate2"},
 	{"label": "Mate in 3", "mate_in": 3, "key": "mate3"},
 ]
+const QUEUE_OPTIONS := [
+	{"label": "Smart Review (SRS)", "key": "srs"},
+	{"label": "Random Mix", "key": "random"},
+]
 const DURATION_OPTIONS := [
 	{"label": "60s", "seconds": 60},
 	{"label": "3 min", "seconds": 180},
@@ -54,8 +58,10 @@ const SOL_POST_MOVE_PAUSE_SEC := 0.42
 
 var trainer := PuzzleTrainer.new()
 var metrics_store := PuzzleMetricsStore.new()
+var srs_store := PuzzleSrsStore.new()
 
 var selected_mate_in: int = 0
+var queue_mode: String = "srs"
 var duration_limit_sec: int = DEFAULT_DURATION_SECONDS
 var session_state: int = SessionState.SETUP
 var session_elapsed_sec: float = 0.0
@@ -94,6 +100,7 @@ var sol_anim_timer: float = 0.0
 # Setup card overlay references
 var setup_layer: CenterContainer
 var difficulty_buttons: Dictionary = {}
+var queue_buttons: Dictionary = {}
 var duration_buttons: Dictionary = {}
 var setup_meta_label: Label
 var start_puzzles_button: Button
@@ -117,6 +124,7 @@ var close_overlay_button: Button
 func _ready() -> void:
 	trainer.load_puzzles()
 	metrics_store.load_history()
+	srs_store.load_data()
 
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
 	ScreenChrome.style_board_controls(flip_button, coord_toggle)
@@ -360,6 +368,9 @@ func _format_highlighted_solution(active_rel_idx: int) -> String:
 func _record_missed_puzzle(reason: String) -> void:
 	if trainer.current_puzzle.is_empty():
 		return
+	var pid := str(trainer.current_puzzle.get("id", ""))
+	if pid != "":
+		srs_store.record_outcome(pid, "missed")
 	missed_puzzles.append({
 		"puzzle": trainer.current_puzzle.duplicate(true),
 		"mate_in": PuzzleTrainer.puzzle_mate_in(trainer.current_puzzle),
@@ -397,8 +408,14 @@ func _enter_setup() -> void:
 	_refresh_setup_card()
 	_update_stats_panel()
 
+func _build_session_queue() -> Array:
+	var pool := trainer.filter_puzzles(selected_mate_in)
+	if queue_mode == "srs":
+		return srs_store.build_smart_queue(pool)
+	return trainer.sample_random_queue(selected_mate_in)
+
 func _start_session() -> void:
-	session_queue = trainer.sample_random_queue(selected_mate_in)
+	session_queue = _build_session_queue()
 	if session_queue.is_empty():
 		return
 
@@ -437,7 +454,7 @@ func _load_next_puzzle() -> void:
 	if session_queue.is_empty():
 		return
 	if queue_index >= session_queue.size():
-		session_queue = trainer.sample_random_queue(selected_mate_in)
+		session_queue = _build_session_queue()
 		queue_index = 0
 
 	var puzzle: Dictionary = session_queue[queue_index]
@@ -481,13 +498,18 @@ func _on_board_move_made(_move: Dictionary, san: String) -> void:
 		solve_times.append(solve_sec)
 		solved_count += 1
 		attempted_count += 1
+		var pid := str(trainer.current_puzzle.get("id", ""))
 		if not current_puzzle_had_mistake:
 			clean_solves += 1
 			current_streak += 1
 			if current_streak > best_streak:
 				best_streak = current_streak
+			if pid != "":
+				srs_store.record_outcome(pid, "clean")
 		else:
 			current_streak = 0
+			if pid != "":
+				srs_store.record_outcome(pid, "mistake")
 		feedback_label.text = "Solved in %.1fs! Loading next puzzle..." % solve_sec
 		feedback_label.modulate = Palette.AI_EMERALD
 		board.moves_enabled = false
@@ -512,8 +534,8 @@ func _finish_session(timed_out: bool = false) -> void:
 	board.moves_enabled = false
 
 	var diff_key := _difficulty_key()
-	var prev_best := metrics_store.personal_best_solved(diff_key, duration_limit_sec)
-	var prev_count := metrics_store.filter_sessions(diff_key, duration_limit_sec).size()
+	var prev_best := metrics_store.personal_best_solved(diff_key, duration_limit_sec, queue_mode)
+	var prev_count := metrics_store.filter_sessions(diff_key, duration_limit_sec, queue_mode).size()
 
 	var avg_solve := 0.0
 	if not solve_times.is_empty():
@@ -530,6 +552,7 @@ func _finish_session(timed_out: bool = false) -> void:
 		"timestamp": int(Time.get_unix_time_from_system()),
 		"date_iso": Time.get_datetime_string_from_system(false, true),
 		"difficulty": diff_key,
+		"queue_mode": queue_mode,
 		"duration_limit_sec": duration_limit_sec,
 		"elapsed_sec": snappedf(session_elapsed_sec, 0.1),
 		"solved": solved_count,
@@ -636,7 +659,7 @@ func _update_perspective_pill(white_to_move: bool) -> void:
 	perspective_pill.add_theme_stylebox_override("panel", sb)
 
 func _update_stats_panel() -> void:
-	var best := metrics_store.personal_best_solved(_difficulty_key(), duration_limit_sec)
+	var best := metrics_store.personal_best_solved(_difficulty_key(), duration_limit_sec, queue_mode)
 
 	(stat_tiles["solved"]["value"] as Label).text = "%d" % solved_count
 	(stat_tiles["solved"]["value"] as Label).add_theme_color_override("font_color", Palette.AI_EMERALD if solved_count > 0 else Palette.TEXT_PRIMARY)
@@ -727,6 +750,31 @@ func _build_setup_card() -> void:
 		diff_row.add_child(btn)
 		difficulty_buttons[mate_n] = btn
 
+	var queue_section := VBoxContainer.new()
+	queue_section.add_theme_constant_override("separation", 8)
+	col.add_child(queue_section)
+
+	var queue_heading := Label.new()
+	queue_heading.text = "REVIEW ORDER"
+	ScreenChrome.style_section_label(queue_heading)
+	queue_section.add_child(queue_heading)
+
+	var queue_row := HBoxContainer.new()
+	queue_row.add_theme_constant_override("separation", 10)
+	queue_section.add_child(queue_row)
+
+	for opt in QUEUE_OPTIONS:
+		var qkey: String = opt["key"]
+		var btn := Button.new()
+		btn.text = opt["label"]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 38)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.pressed.connect(func(): _select_queue_mode(qkey))
+		queue_row.add_child(btn)
+		queue_buttons[qkey] = btn
+
 	var dur_section := VBoxContainer.new()
 	dur_section.add_theme_constant_override("separation", 8)
 	col.add_child(dur_section)
@@ -780,6 +828,11 @@ func _select_difficulty(mate_n: int) -> void:
 	_refresh_setup_card()
 	_update_stats_panel()
 
+func _select_queue_mode(new_qmode: String) -> void:
+	queue_mode = new_qmode
+	_refresh_setup_card()
+	_update_stats_panel()
+
 func _select_duration(seconds: int) -> void:
 	duration_limit_sec = seconds
 	_update_timer_display()
@@ -789,24 +842,28 @@ func _select_duration(seconds: int) -> void:
 func _refresh_setup_card() -> void:
 	for mate_n in difficulty_buttons:
 		_style_chip_button(difficulty_buttons[mate_n], mate_n == selected_mate_in)
+	for qkey in queue_buttons:
+		_style_chip_button(queue_buttons[qkey], qkey == queue_mode)
 	for secs in duration_buttons:
 		_style_chip_button(duration_buttons[secs], secs == duration_limit_sec)
 
-	var pool_size := trainer.filter_puzzles(selected_mate_in).size()
-	var agg := metrics_store.aggregate_stats(_difficulty_key(), duration_limit_sec)
+	var pool := trainer.filter_puzzles(selected_mate_in)
+	var pool_size := pool.size()
+	var due_count := srs_store.count_due(pool)
+	var mastered_count := srs_store.count_mastered(pool)
+	var agg := metrics_store.aggregate_stats(_difficulty_key(), duration_limit_sec, queue_mode)
 	var count := int(agg["session_count"])
+	var due_note := "%d due  ·  %d mastered" % [due_count, mastered_count] if queue_mode == "srs" else "%d puzzles in pool" % pool_size
 	if count == 0:
-		setup_meta_label.text = "%d puzzles in pool  ·  %s  ·  No sessions recorded yet" % [
-			pool_size,
+		setup_meta_label.text = "%s  ·  %s  ·  No sessions yet" % [
+			due_note,
 			_duration_display_name(duration_limit_sec),
 		]
 	else:
-		setup_meta_label.text = "%d puzzles  ·  Best: %d solved  ·  Avg accuracy: %.0f%%  ·  %d %s" % [
-			pool_size,
+		setup_meta_label.text = "%s  ·  Best: %d  ·  Avg acc: %.0f%%" % [
+			due_note,
 			int(agg["best_solved"]),
 			float(agg["avg_accuracy"]),
-			count,
-			"session" if count == 1 else "sessions",
 		]
 
 func _style_chip_button(btn: Button, selected: bool) -> void:
@@ -997,10 +1054,13 @@ func _build_summary_overlay() -> void:
 func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> void:
 	var diff_key := str(summary.get("difficulty", _difficulty_key()))
 	var dur_sec := int(summary.get("duration_limit_sec", duration_limit_sec))
+	var qmode := str(summary.get("queue_mode", queue_mode))
+	var q_label := "Smart Review" if qmode == "srs" else "Random Mix"
 
 	overlay_title.text = "Puzzle Session Complete"
-	overlay_subtitle.text = "%s  ·  %s  ·  %.1fs elapsed" % [
+	overlay_subtitle.text = "%s  ·  %s  ·  %s  ·  %.1fs elapsed" % [
 		_difficulty_display_name(diff_key),
+		q_label,
 		_duration_display_name(dur_sec),
 		float(summary.get("elapsed_sec", 0.0)),
 	]
@@ -1011,9 +1071,9 @@ func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> vo
 	_set_kpi(2, "AVG TIME", "%.1fs" % float(summary.get("avg_solve_sec", 0.0)), Palette.TEXT_PRIMARY)
 	_set_kpi(3, "BEST STREAK", "%d" % int(summary.get("best_streak", 0)), Palette.GOLD_WARNING)
 
-	history_chart.set_sessions(metrics_store.recent_sessions(diff_key, dur_sec, 12))
+	history_chart.set_sessions(metrics_store.recent_sessions(diff_key, dur_sec, 12, qmode))
 	_populate_missed_list()
-	_populate_recent_list(metrics_store.recent_sessions(diff_key, dur_sec, 3 if not missed_puzzles.is_empty() else 5))
+	_populate_recent_list(metrics_store.recent_sessions(diff_key, dur_sec, 3 if not missed_puzzles.is_empty() else 5, qmode))
 
 	close_overlay_button.visible = false
 	change_settings_button.visible = true
@@ -1022,12 +1082,14 @@ func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> vo
 
 func _show_history_overlay() -> void:
 	var diff_key := _difficulty_key()
-	var agg := metrics_store.aggregate_stats(diff_key, duration_limit_sec)
+	var agg := metrics_store.aggregate_stats(diff_key, duration_limit_sec, queue_mode)
 	var session_count := int(agg["session_count"])
+	var q_label := "Smart Review" if queue_mode == "srs" else "Random Mix"
 
 	overlay_title.text = "Puzzle Performance Over Time"
-	overlay_subtitle.text = "%s  ·  %s  ·  %d recorded %s" % [
+	overlay_subtitle.text = "%s  ·  %s  ·  %s  ·  %d recorded %s" % [
 		_difficulty_display_name(diff_key),
+		q_label,
 		_duration_display_name(duration_limit_sec),
 		session_count,
 		"session" if session_count == 1 else "sessions",
@@ -1039,9 +1101,9 @@ func _show_history_overlay() -> void:
 	_set_kpi(2, "AVG TIME", "--" if session_count == 0 else "%.1fs" % float(agg["avg_solve_sec"]), Palette.TEXT_PRIMARY)
 	_set_kpi(3, "BEST STREAK", "--" if session_count == 0 else "%d" % int(agg["best_streak"]), Palette.GOLD_WARNING)
 
-	history_chart.set_sessions(metrics_store.recent_sessions(diff_key, duration_limit_sec, 12))
+	history_chart.set_sessions(metrics_store.recent_sessions(diff_key, duration_limit_sec, 12, queue_mode))
 	missed_section.visible = false
-	_populate_recent_list(metrics_store.recent_sessions(diff_key, duration_limit_sec, 5))
+	_populate_recent_list(metrics_store.recent_sessions(diff_key, duration_limit_sec, 5, queue_mode))
 
 	close_overlay_button.visible = true
 	change_settings_button.visible = false
