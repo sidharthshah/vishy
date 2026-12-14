@@ -12,51 +12,31 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2")
 
-[node name="BackButton" type="Button" parent="."]
-layout_mode = 1
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 190.0
-offset_bottom = 48.0
-text = "< Back to Menu"
-
-[node name="HistoryButton" type="Button" parent="."]
+[node name="HeaderBg" type="Panel" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
-offset_left = 202.0
-offset_top = 12.0
-offset_right = 310.0
-offset_bottom = 48.0
-text = "History"
-
-[node name="PerspectivePill" type="PanelContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -98.0
-offset_top = 14.0
-offset_right = 98.0
-offset_bottom = 46.0
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 56.0
 grow_horizontal = 2
 
-[node name="Row" type="HBoxContainer" parent="PerspectivePill"]
-layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 114.0
+offset_bottom = 46.0
+text = "< Menu"
 
-[node name="PerspectiveIcon" type="TextureRect" parent="PerspectivePill/Row"]
+[node name="ScreenTitle" type="Label" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(18, 18)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="PerspectiveLabel" type="Label" parent="PerspectivePill/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "WHITE TO MOVE"
+layout_mode = 1
+offset_left = 130.0
+offset_top = 10.0
+offset_right = 460.0
+offset_bottom = 46.0
+vertical_alignment = 1
+text = "Chess Puzzles"
 
 [node name="BoardControls" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
@@ -64,128 +44,180 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -380.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = 48.0
+offset_left = -352.0
+offset_top = 10.0
+offset_right = -16.0
+offset_bottom = 46.0
 grow_horizontal = 0
 theme_override_constants/separation = 10
 
 [node name="FlipButton" type="Button" parent="BoardControls"]
 layout_mode = 2
-custom_minimum_size = Vector2(130, 36)
+custom_minimum_size = Vector2(116, 36)
 text = "Flip Board"
 
 [node name="CoordToggle" type="OptionButton" parent="BoardControls"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 36)
+custom_minimum_size = Vector2(208, 36)
 clip_text = true
-
-[node name="ActiveControls" type="HBoxContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-offset_left = 12.0
-offset_top = 58.0
-offset_right = 468.0
-offset_bottom = 94.0
-theme_override_constants/separation = 8
-
-[node name="EndSessionButton" type="Button" parent="ActiveControls"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(116, 36)
-text = "End Session"
-
-[node name="SetupButton" type="Button" parent="ActiveControls"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(92, 36)
-text = "Settings"
-
-[node name="SkipButton" type="Button" parent="ActiveControls"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(72, 36)
-text = "Skip"
-
-[node name="SolutionButton" type="Button" parent="ActiveControls"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(132, 36)
-text = "Show Solution"
-
-[node name="ReplayButton" type="Button" parent="ActiveControls"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-custom_minimum_size = Vector2(88, 36)
-text = "Replay"
-
-[node name="TimerPill" type="PanelContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -168.0
-offset_top = 58.0
-offset_right = -12.0
-offset_bottom = 94.0
-grow_horizontal = 0
-
-[node name="TimerLabel" type="Label" parent="TimerPill"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-text = "03:00"
-
-[node name="InfoLabel" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -320.0
-offset_top = 56.0
-offset_right = 320.0
-offset_bottom = 94.0
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_font_sizes/font_size = 20
-text = ""
-
-[node name="FeedbackLabel" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -360.0
-offset_top = 96.0
-offset_right = 360.0
-offset_bottom = 122.0
-horizontal_alignment = 1
-text = ""
-
-[node name="StatsLabel" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = -38.0
-offset_right = -12.0
-offset_bottom = -8.0
-horizontal_alignment = 1
-modulate = Color(0.7, 0.7, 0.7, 1)
-text = "Solved: 0   Streak: 0   Accuracy: --   Best: --"
 
 [node name="BoardView" parent="." instance=ExtResource("1")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 128.0
-offset_bottom = -42.0
+offset_left = 24.0
+offset_top = 74.0
+offset_right = -420.0
+offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="Sidebar" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = 74.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="SidebarBox" type="VBoxContainer" parent="Sidebar"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="StatusRow" type="HBoxContainer" parent="Sidebar/SidebarBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PerspectivePill" type="PanelContainer" parent="Sidebar/SidebarBox/StatusRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Row" type="HBoxContainer" parent="Sidebar/SidebarBox/StatusRow/PerspectivePill"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PerspectiveIcon" type="TextureRect" parent="Sidebar/SidebarBox/StatusRow/PerspectivePill/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PerspectiveLabel" type="Label" parent="Sidebar/SidebarBox/StatusRow/PerspectivePill/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "WHITE TO MOVE"
+
+[node name="TimerPill" type="PanelContainer" parent="Sidebar/SidebarBox/StatusRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 36)
+layout_mode = 2
+
+[node name="TimerLabel" type="Label" parent="Sidebar/SidebarBox/StatusRow/TimerPill"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "03:00"
+
+[node name="PuzzleHeading" type="Label" parent="Sidebar/SidebarBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "CURRENT PUZZLE"
+
+[node name="PuzzleCard" type="PanelContainer" parent="Sidebar/SidebarBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 124)
+layout_mode = 2
+
+[node name="PuzzleCol" type="VBoxContainer" parent="Sidebar/SidebarBox/PuzzleCard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="InfoLabel" type="Label" parent="Sidebar/SidebarBox/PuzzleCard/PuzzleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+text = "Ready"
+
+[node name="FeedbackLabel" type="Label" parent="Sidebar/SidebarBox/PuzzleCard/PuzzleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+text = ""
+
+[node name="StatsHeading" type="Label" parent="Sidebar/SidebarBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SESSION STATS"
+
+[node name="StatsGrid" type="GridContainer" parent="Sidebar/SidebarBox"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+[node name="Spacer" type="Control" parent="Sidebar/SidebarBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PuzzleActionRow" type="HBoxContainer" parent="Sidebar/SidebarBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SolutionButton" type="Button" parent="Sidebar/SidebarBox/PuzzleActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+text = "Show Solution"
+
+[node name="SkipButton" type="Button" parent="Sidebar/SidebarBox/PuzzleActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(96, 40)
+text = "Skip"
+
+[node name="ReplayButton" type="Button" parent="Sidebar/SidebarBox/PuzzleActionRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(96, 40)
+text = "Replay"
+
+[node name="ActiveControls" type="HBoxContainer" parent="Sidebar/SidebarBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EndSessionButton" type="Button" parent="Sidebar/SidebarBox/ActiveControls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+text = "End Session"
+
+[node name="SetupButton" type="Button" parent="Sidebar/SidebarBox/ActiveControls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+text = "Settings"
+
+[node name="HistoryButton" type="Button" parent="Sidebar/SidebarBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+text = "Performance History"

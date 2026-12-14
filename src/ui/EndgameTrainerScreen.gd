@@ -4,20 +4,43 @@ extends Control
 ## checked against Stockfish at depth 20+ (EndgameTrainer handles the
 ## terminal-position special case itself).
 
+@onready var header_bg: Panel = %HeaderBg
+@onready var screen_title: Label = %ScreenTitle
 @onready var back_button: Button = $BackButton
-@onready var scenario_picker: OptionButton = $TopBar/ScenarioPicker
-@onready var restart_button: Button = $TopBar/RestartButton
-@onready var info_label: Label = $InfoLabel
-@onready var feedback_label: Label = $FeedbackLabel
-@onready var board: BoardView = $BoardView
 @onready var flip_button: Button = %BoardControls/FlipButton
 @onready var coord_toggle: OptionButton = %BoardControls/CoordToggle
+@onready var sidebar: PanelContainer = %Sidebar
+@onready var scenario_heading: Label = %ScenarioHeading
+@onready var principles_heading: Label = %PrinciplesHeading
+@onready var feedback_heading: Label = %FeedbackHeading
+@onready var principles_card: PanelContainer = %PrinciplesCard
+@onready var feedback_card: PanelContainer = %FeedbackCard
+@onready var scenario_picker: OptionButton = %ScenarioPicker
+@onready var restart_button: Button = %RestartButton
+@onready var info_label: Label = %InfoLabel
+@onready var feedback_label: Label = %FeedbackLabel
+@onready var board: BoardView = $BoardView
 
 var worker: UciWorker
 var trainer := EndgameTrainer.new()
 var engine_ready := false
 
 func _ready() -> void:
+	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.style_inset_card(principles_card)
+	ScreenChrome.style_inset_card(feedback_card)
+	ScreenChrome.style_section_label(scenario_heading)
+	ScreenChrome.style_section_label(principles_heading)
+	ScreenChrome.style_section_label(feedback_heading)
+
+	info_label.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
+	info_label.add_theme_font_size_override("font_size", 14)
+	info_label.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
+
+	feedback_label.add_theme_font_override("font", ScreenChrome.FONT_SEMIBOLD)
+	feedback_label.add_theme_font_size_override("font_size", 13)
+
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
 	restart_button.pressed.connect(_start_selected_scenario)
 	board.move_made.connect(_on_board_move_made)
@@ -40,12 +63,12 @@ func _ready() -> void:
 	var stockfish_path := StockfishLocator.find_path()
 	if stockfish_path == "":
 		feedback_label.text = "Stockfish not found — moves will not be verified."
-		feedback_label.modulate = Color(0.95, 0.4, 0.4)
+		feedback_label.modulate = Palette.BLUNDER_RED
 	elif worker.start(stockfish_path):
 		worker.uci_ready.connect(_on_uci_ready)
 	else:
 		feedback_label.text = "Failed to start Stockfish."
-		feedback_label.modulate = Color(0.95, 0.4, 0.4)
+		feedback_label.modulate = Palette.BLUNDER_RED
 
 	if not trainer.scenarios.is_empty():
 		_start_selected_scenario()
@@ -64,33 +87,34 @@ func _start_selected_scenario() -> void:
 	board.moves_enabled = true
 
 	var principles: Array = scenario.get("key_principles", [])
-	info_label.text = "%s (%s to play, goal: %s)\n%s" % [
+	info_label.text = "%s\n(%s to play · Goal: %s)\n\n%s" % [
 		scenario.get("name", ""),
 		scenario.get("perspective", ""),
 		scenario.get("outcome", ""),
-		"\n".join(principles),
+		"\n\n".join(principles),
 	]
-	feedback_label.text = ""
+	feedback_label.text = "Play a move on the board to check it with Stockfish."
+	feedback_label.modulate = Palette.TEXT_MUTED
 
 func _on_board_move_made(_move: Dictionary, san: String) -> void:
 	var accepted := trainer.attempt_move(san)
 	board.load_position(trainer.state.to_fen())
 	if accepted:
-		feedback_label.text = "Checking with the engine..." if engine_ready else "(engine unavailable — move applied without verification)"
-		feedback_label.modulate = Color(0.7, 0.7, 0.7)
+		feedback_label.text = "Checking with Stockfish..." if engine_ready else "(Engine unavailable — move applied without verification)"
+		feedback_label.modulate = Palette.TEXT_MUTED
 
 func _on_move_rejected(reason: String) -> void:
 	feedback_label.text = reason
-	feedback_label.modulate = Color(0.95, 0.4, 0.4)
+	feedback_label.modulate = Palette.BLUNDER_RED
 
 func _on_move_evaluated(result: Dictionary) -> void:
 	board.load_position(trainer.state.to_fen())
 	if result.get("still_on_track", false):
 		feedback_label.text = "On track! (%s)" % _format_eval(result)
-		feedback_label.modulate = Color(0.3, 0.9, 0.3)
+		feedback_label.modulate = Palette.AI_EMERALD
 	else:
 		feedback_label.text = "That let the result slip. (%s)" % _format_eval(result)
-		feedback_label.modulate = Color(0.95, 0.6, 0.1)
+		feedback_label.modulate = Palette.GOLD_WARNING
 
 func _format_eval(result: Dictionary) -> String:
 	var mate: Variant = result.get("mate")

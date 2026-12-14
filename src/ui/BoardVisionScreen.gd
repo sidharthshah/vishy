@@ -1,9 +1,8 @@
 extends Control
 
 ## Module 1 screen: timed (30/60/90/120s) and unlimited coordinate flash &
-## color/rank flash drills, with a clean setup-card workflow (1-click mode and
-## duration pills + explicit Start Drill), end-of-session stats, and persistent
-## performance-over-time tracking.
+## color/rank flash drills, using the unified slim top bar + right-hand sidebar
+## layout, 1-click setup card over the board, and persistent performance tracking.
 
 enum Mode { COORDINATE, COLOR_RANK }
 enum SessionState { SETUP, ACTIVE, FINISHED }
@@ -22,27 +21,27 @@ const DURATION_OPTIONS := [
 ]
 const DEFAULT_DURATION_SECONDS := 60
 
-const FONT_REGULAR: Font = preload("res://assets/theme/JakartaRegular.tres")
-const FONT_SEMIBOLD: Font = preload("res://assets/theme/JakartaSemiBold.tres")
-const FONT_BOLD: Font = preload("res://assets/theme/JakartaBold.tres")
-const FONT_MONO: Font = preload("res://assets/theme/SpaceMonoRegular.tres")
-const FONT_MONO_BOLD: Font = preload("res://assets/theme/SpaceMonoBold.tres")
-
+@onready var header_bg: Panel = %HeaderBg
+@onready var screen_title: Label = %ScreenTitle
 @onready var back_button: Button = $BackButton
-@onready var history_button: Button = %HistoryButton
 @onready var flip_button: Button = %BoardControls/FlipButton
 @onready var coord_toggle: OptionButton = %BoardControls/CoordToggle
+@onready var sidebar: PanelContainer = %Sidebar
 @onready var perspective_pill: PanelContainer = %PerspectivePill
 @onready var perspective_icon: TextureRect = %PerspectiveIcon
 @onready var perspective_label: Label = %PerspectiveLabel
+@onready var timer_pill: PanelContainer = %TimerPill
+@onready var timer_label: Label = %TimerLabel
+@onready var prompt_heading: Label = %PromptHeading
+@onready var prompt_card: PanelContainer = %PromptCard
+@onready var prompt_label: Label = %PromptLabel
+@onready var feedback_label: Label = %FeedbackLabel
+@onready var stats_heading: Label = %StatsHeading
+@onready var stats_grid: GridContainer = %StatsGrid
 @onready var active_controls: HBoxContainer = %ActiveControls
 @onready var end_session_button: Button = %EndSessionButton
 @onready var setup_button: Button = %SetupButton
-@onready var timer_pill: PanelContainer = %TimerPill
-@onready var timer_label: Label = %TimerLabel
-@onready var prompt_label: Label = $PromptLabel
-@onready var feedback_label: Label = $FeedbackLabel
-@onready var stats_label: Label = $StatsLabel
+@onready var history_button: Button = %HistoryButton
 @onready var board: BoardView = $BoardView
 
 var drill := BoardVisionDrill.new()
@@ -54,6 +53,9 @@ var session_elapsed_sec: float = 0.0
 var timer_paused: bool = false
 var current_prompt: Dictionary = {}
 var prompt_start_ms: int = 0
+
+# Sidebar stat tiles
+var stat_tiles: Dictionary = {}        # key -> {card, title, value}
 
 # Setup card overlay references
 var setup_layer: CenterContainer
@@ -68,7 +70,7 @@ var overlay_title: Label
 var overlay_subtitle: Label
 var overlay_best_badge: PanelContainer
 var overlay_best_badge_label: Label
-var kpi_labels: Array = []             # [{title: Label, value: Label}]
+var kpi_labels: Array = []
 var history_chart: BoardVisionHistoryChart
 var recent_list: VBoxContainer
 var play_again_button: Button
@@ -77,6 +79,26 @@ var close_overlay_button: Button
 
 func _ready() -> void:
 	metrics_store.load_history()
+
+	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.style_inset_card(prompt_card)
+	ScreenChrome.style_section_label(prompt_heading)
+	ScreenChrome.style_section_label(stats_heading)
+
+	prompt_label.add_theme_font_override("font", ScreenChrome.FONT_BOLD)
+	prompt_label.add_theme_font_size_override("font_size", 32)
+	prompt_label.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
+
+	feedback_label.add_theme_font_override("font", ScreenChrome.FONT_SEMIBOLD)
+	feedback_label.add_theme_font_size_override("font_size", 13)
+
+	perspective_label.add_theme_font_override("font", ScreenChrome.FONT_MONO_BOLD)
+	perspective_label.add_theme_font_size_override("font_size", 11)
+	timer_label.add_theme_font_override("font", ScreenChrome.FONT_MONO_BOLD)
+	timer_label.add_theme_font_size_override("font_size", 16)
+
+	_build_sidebar_stats()
 
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
 	history_button.pressed.connect(_on_history_pressed)
@@ -94,15 +116,21 @@ func _ready() -> void:
 	board.set_show_side_bars(true)
 	board.square_clicked.connect(_on_square_clicked)
 
-	perspective_label.add_theme_font_override("font", FONT_MONO_BOLD)
-	perspective_label.add_theme_font_size_override("font_size", 11)
-	timer_label.add_theme_font_override("font", FONT_MONO_BOLD)
-	timer_label.add_theme_font_size_override("font_size", 16)
-
 	_build_setup_card()
 	_build_summary_overlay()
 	_update_perspective_indicator()
 	_enter_setup()
+
+func _build_sidebar_stats() -> void:
+	for key_title in [
+		["score", "SCORE"],
+		["accuracy", "ACCURACY"],
+		["reaction", "AVG REACTION"],
+		["best", "BEST"],
+	]:
+		var tile := ScreenChrome.create_stat_tile(key_title[1], "--")
+		stats_grid.add_child(tile["card"])
+		stat_tiles[key_title[0]] = tile
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
@@ -154,11 +182,12 @@ func _enter_setup() -> void:
 	overlay_backdrop.visible = false
 	setup_layer.visible = true
 	active_controls.visible = false
-	timer_pill.visible = false
-	prompt_label.text = ""
-	feedback_label.text = ""
+	prompt_label.text = "Ready"
+	feedback_label.text = "Configure your drill and press Start."
+	feedback_label.modulate = Palette.TEXT_MUTED
+	_update_timer_display()
 	_refresh_setup_card()
-	_update_stats_bar()
+	_update_stats_panel()
 
 func _start_session() -> void:
 	drill.reset()
@@ -168,18 +197,20 @@ func _start_session() -> void:
 	overlay_backdrop.visible = false
 	setup_layer.visible = false
 	active_controls.visible = true
-	timer_pill.visible = true
-	feedback_label.text = ""
+	feedback_label.text = "Click the target square"
+	feedback_label.modulate = Palette.TEXT_MUTED
 	_update_timer_display()
 	_update_controls_state()
-	_update_stats_bar()
+	_update_stats_panel()
 	_next_prompt()
 
 func _next_prompt() -> void:
 	if mode == Mode.COORDINATE:
 		current_prompt = drill.generate_coordinate_prompt()
+		prompt_label.add_theme_font_size_override("font_size", 32)
 	else:
 		current_prompt = drill.generate_color_rank_prompt()
+		prompt_label.add_theme_font_size_override("font_size", 19)
 	prompt_label.text = current_prompt["text"]
 	prompt_start_ms = Time.get_ticks_msec()
 
@@ -201,7 +232,7 @@ func _on_square_clicked(sq: int) -> void:
 		feedback_label.text = "Not quite — that was %s (%.2fs)" % [ChessBoardState.square_name(sq), elapsed]
 		feedback_label.modulate = Palette.BLUNDER_RED
 
-	_update_stats_bar()
+	_update_stats_panel()
 	_update_controls_state()
 	_next_prompt()
 
@@ -226,7 +257,7 @@ func _finish_session() -> void:
 		metrics_store.record_session(summary)
 		is_new_best = prev_count > 0 and int(summary["correct"]) > prev_best
 
-	_update_stats_bar()
+	_update_stats_panel()
 	_show_session_summary_overlay(summary, is_new_best)
 
 func _mode_key() -> String:
@@ -245,28 +276,30 @@ func _format_clock(seconds: float) -> String:
 	return "%02d:%02d" % [mins, secs]
 
 func _update_timer_display() -> void:
-	var accent := Palette.TEXT_PRIMARY
+	var accent := Palette.TEXT_MUTED
 	var border_col := Palette.RAISED_BORDER
-	var bg_col := Palette.SURFACE_CARD
+	var bg_col := Palette.SURFACE_ELEVATED
 
 	if duration_limit_sec <= 0:
 		timer_label.text = "∞  %s" % _format_clock(floor(session_elapsed_sec))
-		accent = Palette.TACTICAL_BLUE
-		border_col = Palette.with_alpha(Palette.TACTICAL_BLUE, 0.45)
+		if session_state == SessionState.ACTIVE:
+			accent = Palette.TACTICAL_BLUE
+			border_col = Palette.with_alpha(Palette.TACTICAL_BLUE, 0.45)
 	else:
 		var remaining := maxf(0.0, float(duration_limit_sec) - session_elapsed_sec)
 		timer_label.text = _format_clock(remaining)
-		if remaining <= 5.0:
-			accent = Palette.BLUNDER_RED
-			border_col = Palette.with_alpha(Palette.BLUNDER_RED, 0.7)
-			bg_col = Palette.with_alpha(Palette.BLUNDER_RED, 0.14)
-		elif remaining <= 10.0:
-			accent = Palette.GOLD_WARNING
-			border_col = Palette.with_alpha(Palette.GOLD_WARNING, 0.65)
-			bg_col = Palette.with_alpha(Palette.GOLD_WARNING, 0.12)
-		else:
-			accent = Palette.AI_EMERALD
-			border_col = Palette.with_alpha(Palette.AI_EMERALD, 0.45)
+		if session_state == SessionState.ACTIVE:
+			if remaining <= 5.0:
+				accent = Palette.BLUNDER_RED
+				border_col = Palette.with_alpha(Palette.BLUNDER_RED, 0.7)
+				bg_col = Palette.with_alpha(Palette.BLUNDER_RED, 0.14)
+			elif remaining <= 10.0:
+				accent = Palette.GOLD_WARNING
+				border_col = Palette.with_alpha(Palette.GOLD_WARNING, 0.65)
+				bg_col = Palette.with_alpha(Palette.GOLD_WARNING, 0.12)
+			else:
+				accent = Palette.AI_EMERALD
+				border_col = Palette.with_alpha(Palette.AI_EMERALD, 0.45)
 
 	timer_label.add_theme_color_override("font_color", accent)
 	var sb := StyleBoxFlat.new()
@@ -274,8 +307,8 @@ func _update_timer_display() -> void:
 	sb.border_color = border_col
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 4
 	timer_pill.add_theme_stylebox_override("panel", sb)
@@ -283,21 +316,21 @@ func _update_timer_display() -> void:
 func _update_controls_state() -> void:
 	end_session_button.disabled = (session_state == SessionState.ACTIVE and drill.total_attempts() == 0)
 
-func _update_stats_bar() -> void:
+func _update_stats_panel() -> void:
 	var attempts := drill.total_attempts()
 	var correct := drill.total_correct()
-	var acc_text := "--" if attempts == 0 else "%d%%" % int(round(drill.overall_accuracy() * 100.0))
-	var react_text := "--" if attempts == 0 else "%.2fs" % drill.average_reaction_time()
 	var best := metrics_store.personal_best_correct(_mode_key(), duration_limit_sec)
-	var best_text := "--" if best == 0 else "%d" % best
-	stats_label.text = "Score: %d/%d   Accuracy: %s   Avg reaction: %s   Best (%s): %s" % [
-		correct,
-		attempts,
-		acc_text,
-		react_text,
-		_duration_display_name(duration_limit_sec),
-		best_text,
-	]
+
+	(stat_tiles["score"]["value"] as Label).text = "%d / %d" % [correct, attempts]
+	(stat_tiles["score"]["value"] as Label).add_theme_color_override("font_color", Palette.AI_EMERALD if correct > 0 else Palette.TEXT_PRIMARY)
+
+	(stat_tiles["accuracy"]["value"] as Label).text = "--" if attempts == 0 else "%d%%" % int(round(drill.overall_accuracy() * 100.0))
+	(stat_tiles["accuracy"]["value"] as Label).add_theme_color_override("font_color", Palette.TACTICAL_BLUE if attempts > 0 else Palette.TEXT_MUTED)
+
+	(stat_tiles["reaction"]["value"] as Label).text = "--" if attempts == 0 else "%.2fs" % drill.average_reaction_time()
+	(stat_tiles["best"]["title"] as Label).text = "BEST (%s)" % _duration_display_name(duration_limit_sec).to_upper()
+	(stat_tiles["best"]["value"] as Label).text = "--" if best == 0 else "%d" % best
+	(stat_tiles["best"]["value"] as Label).add_theme_color_override("font_color", Palette.GOLD_WARNING if best > 0 else Palette.TEXT_MUTED)
 
 func _update_perspective_indicator() -> void:
 	var white_bottom := board.board_is_white_at_bottom
@@ -306,9 +339,9 @@ func _update_perspective_indicator() -> void:
 
 	var sb := StyleBoxFlat.new()
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(16)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
 	sb.content_margin_top = 5
 	sb.content_margin_bottom = 5
 	if white_bottom:
@@ -316,24 +349,26 @@ func _update_perspective_indicator() -> void:
 		sb.border_color = Palette.with_alpha(Palette.TEXT_PRIMARY, 0.35)
 		perspective_label.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 	else:
-		sb.bg_color = Palette.with_alpha(Palette.SURFACE_CARD, 0.90)
+		sb.bg_color = Palette.SURFACE_ELEVATED
 		sb.border_color = Palette.with_alpha(Palette.TEXT_MUTED, 0.40)
 		perspective_label.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 	perspective_pill.add_theme_stylebox_override("panel", sb)
 
-## --- Setup Card (1-click Mode & Duration selector + Start Drill) ---
+## --- Setup Card (centered over the board column) ---
 
 func _build_setup_card() -> void:
 	setup_layer = CenterContainer.new()
 	setup_layer.name = "SetupLayer"
 	setup_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	setup_layer.offset_top = 72.0
-	setup_layer.offset_bottom = -42.0
+	setup_layer.offset_left = 24.0
+	setup_layer.offset_top = 74.0
+	setup_layer.offset_right = -420.0
+	setup_layer.offset_bottom = -20.0
 	setup_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(setup_layer)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(540, 0)
+	card.custom_minimum_size = Vector2(520, 0)
 	var card_sb := StyleBoxFlat.new()
 	card_sb.bg_color = Palette.with_alpha(Palette.SURFACE_CARD, 0.96)
 	card_sb.border_color = Palette.with_alpha(Palette.AI_EMERALD, 0.45)
@@ -352,7 +387,6 @@ func _build_setup_card() -> void:
 	col.add_theme_constant_override("separation", 18)
 	card.add_child(col)
 
-	# Title + subtitle
 	var title_box := VBoxContainer.new()
 	title_box.add_theme_constant_override("separation", 4)
 	col.add_child(title_box)
@@ -360,7 +394,7 @@ func _build_setup_card() -> void:
 	var title := Label.new()
 	title.text = "Board Vision Drill"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", FONT_BOLD)
+	title.add_theme_font_override("font", ScreenChrome.FONT_BOLD)
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 	title_box.add_child(title)
@@ -368,21 +402,18 @@ func _build_setup_card() -> void:
 	var subtitle := Label.new()
 	subtitle.text = "Pick your drill mode and duration, then press Start."
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_override("font", FONT_REGULAR)
+	subtitle.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 	subtitle.add_theme_font_size_override("font_size", 13)
 	subtitle.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 	title_box.add_child(subtitle)
 
-	# Mode pills
 	var mode_section := VBoxContainer.new()
 	mode_section.add_theme_constant_override("separation", 8)
 	col.add_child(mode_section)
 
 	var mode_heading := Label.new()
 	mode_heading.text = "DRILL MODE"
-	mode_heading.add_theme_font_override("font", FONT_MONO_BOLD)
-	mode_heading.add_theme_font_size_override("font_size", 11)
-	mode_heading.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	ScreenChrome.style_section_label(mode_heading)
 	mode_section.add_child(mode_heading)
 
 	var mode_row := HBoxContainer.new()
@@ -401,16 +432,13 @@ func _build_setup_card() -> void:
 		mode_row.add_child(btn)
 		mode_buttons[opt_id] = btn
 
-	# Duration pills
 	var dur_section := VBoxContainer.new()
 	dur_section.add_theme_constant_override("separation", 8)
 	col.add_child(dur_section)
 
 	var dur_heading := Label.new()
 	dur_heading.text = "TIME LIMIT"
-	dur_heading.add_theme_font_override("font", FONT_MONO_BOLD)
-	dur_heading.add_theme_font_size_override("font_size", 11)
-	dur_heading.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	ScreenChrome.style_section_label(dur_heading)
 	dur_section.add_child(dur_heading)
 
 	var dur_row := HBoxContainer.new()
@@ -429,29 +457,24 @@ func _build_setup_card() -> void:
 		dur_row.add_child(btn)
 		duration_buttons[secs] = btn
 
-	# Personal best / sessions summary line
 	setup_meta_label = Label.new()
 	setup_meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	setup_meta_label.add_theme_font_override("font", FONT_MONO)
+	setup_meta_label.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 	setup_meta_label.add_theme_font_size_override("font_size", 12)
 	setup_meta_label.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 	col.add_child(setup_meta_label)
 
-	# Primary Start Drill button
 	start_drill_button = Button.new()
 	start_drill_button.text = "Start Drill  →"
 	start_drill_button.custom_minimum_size = Vector2(0, 46)
-	start_drill_button.focus_mode = Control.FOCUS_NONE
-	start_drill_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	start_drill_button.pressed.connect(_start_session)
-	_style_primary_button(start_drill_button)
+	ScreenChrome.style_primary_button(start_drill_button, 15)
 	col.add_child(start_drill_button)
 
-	# Subtle tip
 	var tip := Label.new()
 	tip.text = "Press Space / Enter to start  ·  Flip board or toggle coordinates anytime"
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.add_theme_font_override("font", FONT_REGULAR)
+	tip.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 	tip.add_theme_font_size_override("font_size", 11)
 	tip.add_theme_color_override("font_color", Palette.with_alpha(Palette.TEXT_MUTED, 0.7))
 	col.add_child(tip)
@@ -459,12 +482,13 @@ func _build_setup_card() -> void:
 func _select_mode(new_mode: int) -> void:
 	mode = new_mode
 	_refresh_setup_card()
-	_update_stats_bar()
+	_update_stats_panel()
 
 func _select_duration(seconds: int) -> void:
 	duration_limit_sec = seconds
+	_update_timer_display()
 	_refresh_setup_card()
-	_update_stats_bar()
+	_update_stats_panel()
 
 func _refresh_setup_card() -> void:
 	for opt_id in mode_buttons:
@@ -500,13 +524,13 @@ func _style_chip_button(btn: Button, selected: bool) -> void:
 		sb.border_color = Palette.AI_EMERALD
 		btn.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 		btn.add_theme_color_override("font_hover_color", Palette.TEXT_PRIMARY)
-		btn.add_theme_font_override("font", FONT_BOLD)
+		btn.add_theme_font_override("font", ScreenChrome.FONT_BOLD)
 	else:
 		sb.bg_color = Palette.SURFACE_ELEVATED
 		sb.border_color = Palette.RAISED_BORDER
 		btn.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 		btn.add_theme_color_override("font_hover_color", Palette.TEXT_PRIMARY)
-		btn.add_theme_font_override("font", FONT_SEMIBOLD)
+		btn.add_theme_font_override("font", ScreenChrome.FONT_SEMIBOLD)
 
 	var hover_sb: StyleBoxFlat = sb.duplicate()
 	if not selected:
@@ -516,24 +540,6 @@ func _style_chip_button(btn: Button, selected: bool) -> void:
 	btn.add_theme_stylebox_override("pressed", sb)
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	btn.add_theme_font_size_override("font_size", 13)
-
-func _style_primary_button(btn: Button) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Palette.AI_EMERALD
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	var hover_sb: StyleBoxFlat = sb.duplicate()
-	hover_sb.bg_color = Palette.BOARD_HIGHLIGHT
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("hover", hover_sb)
-	btn.add_theme_stylebox_override("pressed", sb)
-	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	btn.add_theme_color_override("font_color", Palette.BG_DEEP)
-	btn.add_theme_color_override("font_hover_color", Palette.BG_DEEP)
-	btn.add_theme_color_override("font_pressed_color", Palette.BG_DEEP)
-	btn.add_theme_font_override("font", FONT_BOLD)
-	btn.add_theme_font_size_override("font_size", 15)
 
 ## --- End-of-session summary & performance-over-time overlay ---
 
@@ -551,23 +557,13 @@ func _build_summary_overlay() -> void:
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(720, 520)
-	var card_sb := StyleBoxFlat.new()
-	card_sb.bg_color = Palette.SURFACE_CARD
-	card_sb.border_color = Palette.RAISED_BORDER
-	card_sb.set_border_width_all(1)
-	card_sb.set_corner_radius_all(16)
-	card_sb.content_margin_left = 28
-	card_sb.content_margin_right = 28
-	card_sb.content_margin_top = 24
-	card_sb.content_margin_bottom = 24
-	card.add_theme_stylebox_override("panel", card_sb)
+	ScreenChrome.style_sidebar_panel(card)
 	center.add_child(card)
 
 	var root_box := VBoxContainer.new()
 	root_box.add_theme_constant_override("separation", 16)
 	card.add_child(root_box)
 
-	# Header row
 	var header_row := HBoxContainer.new()
 	header_row.add_theme_constant_override("separation", 12)
 	root_box.add_child(header_row)
@@ -578,13 +574,13 @@ func _build_summary_overlay() -> void:
 	header_row.add_child(title_col)
 
 	overlay_title = Label.new()
-	overlay_title.add_theme_font_override("font", FONT_BOLD)
+	overlay_title.add_theme_font_override("font", ScreenChrome.FONT_BOLD)
 	overlay_title.add_theme_font_size_override("font_size", 22)
 	overlay_title.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 	title_col.add_child(overlay_title)
 
 	overlay_subtitle = Label.new()
-	overlay_subtitle.add_theme_font_override("font", FONT_REGULAR)
+	overlay_subtitle.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 	overlay_subtitle.add_theme_font_size_override("font_size", 13)
 	overlay_subtitle.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 	title_col.add_child(overlay_subtitle)
@@ -606,72 +602,40 @@ func _build_summary_overlay() -> void:
 
 	overlay_best_badge_label = Label.new()
 	overlay_best_badge_label.text = "NEW PERSONAL BEST"
-	overlay_best_badge_label.add_theme_font_override("font", FONT_MONO_BOLD)
+	overlay_best_badge_label.add_theme_font_override("font", ScreenChrome.FONT_MONO_BOLD)
 	overlay_best_badge_label.add_theme_font_size_override("font_size", 11)
 	overlay_best_badge_label.add_theme_color_override("font_color", Palette.GOLD_WARNING)
 	overlay_best_badge.add_child(overlay_best_badge_label)
 
-	# 4 KPI cards
 	var kpi_row := HBoxContainer.new()
 	kpi_row.add_theme_constant_override("separation", 12)
 	root_box.add_child(kpi_row)
 
 	kpi_labels.clear()
 	for i in range(4):
-		var kpi_card := PanelContainer.new()
-		kpi_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var ksb := StyleBoxFlat.new()
-		ksb.bg_color = Palette.SURFACE_ELEVATED
-		ksb.border_color = Palette.RAISED_BORDER
-		ksb.set_border_width_all(1)
-		ksb.set_corner_radius_all(10)
-		ksb.content_margin_left = 14
-		ksb.content_margin_right = 14
-		ksb.content_margin_top = 10
-		ksb.content_margin_bottom = 10
-		kpi_card.add_theme_stylebox_override("panel", ksb)
-		kpi_row.add_child(kpi_card)
+		var tile := ScreenChrome.create_stat_tile("--", "--")
+		kpi_row.add_child(tile["card"])
+		kpi_labels.append(tile)
 
-		var kcol := VBoxContainer.new()
-		kcol.add_theme_constant_override("separation", 4)
-		kpi_card.add_child(kcol)
-
-		var ktitle := Label.new()
-		ktitle.add_theme_font_override("font", FONT_MONO_BOLD)
-		ktitle.add_theme_font_size_override("font_size", 10)
-		ktitle.add_theme_color_override("font_color", Palette.TEXT_MUTED)
-		kcol.add_child(ktitle)
-
-		var kval := Label.new()
-		kval.add_theme_font_override("font", FONT_BOLD)
-		kval.add_theme_font_size_override("font_size", 20)
-		kval.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
-		kcol.add_child(kval)
-
-		kpi_labels.append({"title": ktitle, "value": kval})
-
-	# Performance Over Time section header + legend
 	var chart_header := HBoxContainer.new()
 	root_box.add_child(chart_header)
 
 	var chart_title := Label.new()
 	chart_title.text = "PERFORMANCE OVER TIME"
 	chart_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chart_title.add_theme_font_override("font", FONT_MONO_BOLD)
-	chart_title.add_theme_font_size_override("font_size", 11)
-	chart_title.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	ScreenChrome.style_section_label(chart_title)
 	chart_header.add_child(chart_title)
 
 	var legend_pace := Label.new()
 	legend_pace.text = "● Pace (/min)   "
-	legend_pace.add_theme_font_override("font", FONT_MONO)
+	legend_pace.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 	legend_pace.add_theme_font_size_override("font_size", 11)
 	legend_pace.add_theme_color_override("font_color", Palette.AI_EMERALD)
 	chart_header.add_child(legend_pace)
 
 	var legend_acc := Label.new()
 	legend_acc.text = "● Accuracy (%)"
-	legend_acc.add_theme_font_override("font", FONT_MONO)
+	legend_acc.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 	legend_acc.add_theme_font_size_override("font_size", 11)
 	legend_acc.add_theme_color_override("font_color", Palette.TACTICAL_BLUE)
 	chart_header.add_child(legend_acc)
@@ -680,19 +644,15 @@ func _build_summary_overlay() -> void:
 	history_chart.custom_minimum_size = Vector2(0, 155)
 	root_box.add_child(history_chart)
 
-	# Recent sessions compact table
 	var recent_title := Label.new()
 	recent_title.text = "RECENT SESSIONS"
-	recent_title.add_theme_font_override("font", FONT_MONO_BOLD)
-	recent_title.add_theme_font_size_override("font_size", 11)
-	recent_title.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	ScreenChrome.style_section_label(recent_title)
 	root_box.add_child(recent_title)
 
 	recent_list = VBoxContainer.new()
 	recent_list.add_theme_constant_override("separation", 4)
 	root_box.add_child(recent_list)
 
-	# Footer buttons
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	footer.add_theme_constant_override("separation", 10)
@@ -714,7 +674,7 @@ func _build_summary_overlay() -> void:
 	play_again_button.text = "Play Again"
 	play_again_button.custom_minimum_size = Vector2(140, 38)
 	play_again_button.pressed.connect(_start_session)
-	_style_primary_button(play_again_button)
+	ScreenChrome.style_primary_button(play_again_button)
 	footer.add_child(play_again_button)
 
 func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> void:
@@ -783,13 +743,12 @@ func _populate_recent_list(items: Array) -> void:
 	if items.is_empty():
 		var empty := Label.new()
 		empty.text = "No sessions recorded yet for this mode & duration."
-		empty.add_theme_font_override("font", FONT_REGULAR)
+		empty.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 		empty.add_theme_font_size_override("font_size", 12)
 		empty.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 		recent_list.add_child(empty)
 		return
 
-	# Show newest first
 	for i in range(items.size() - 1, -1, -1):
 		var s: Dictionary = items[i]
 		var date_str := str(s.get("date_iso", ""))
@@ -804,7 +763,7 @@ func _populate_recent_list(items: Array) -> void:
 			float(s.get("avg_reaction_sec", 0.0)),
 			float(s.get("correct_per_min", 0.0)),
 		]
-		row.add_theme_font_override("font", FONT_MONO)
+		row.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 		row.add_theme_font_size_override("font_size", 11)
 		row.add_theme_color_override("font_color", Palette.TEXT_PRIMARY if i == items.size() - 1 else Palette.TEXT_MUTED)
 		recent_list.add_child(row)

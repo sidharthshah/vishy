@@ -6,20 +6,38 @@ extends Control
 
 enum Mode { GUIDED, TEST }
 
+@onready var header_bg: Panel = %HeaderBg
+@onready var screen_title: Label = %ScreenTitle
 @onready var back_button: Button = $BackButton
-@onready var opening_picker: OptionButton = $TopBar/OpeningPicker
-@onready var mode_toggle: OptionButton = $TopBar/ModeToggle
-@onready var restart_button: Button = $TopBar/RestartButton
-@onready var next_move_button: Button = $NextMoveButton
-@onready var info_label: Label = $InfoLabel
-@onready var board: BoardView = $BoardView
 @onready var flip_button: Button = %BoardControls/FlipButton
 @onready var coord_toggle: OptionButton = %BoardControls/CoordToggle
+@onready var sidebar: PanelContainer = %Sidebar
+@onready var opening_heading: Label = %OpeningHeading
+@onready var mode_heading: Label = %ModeHeading
+@onready var notes_heading: Label = %NotesHeading
+@onready var notes_card: PanelContainer = %NotesCard
+@onready var opening_picker: OptionButton = %OpeningPicker
+@onready var mode_toggle: OptionButton = %ModeToggle
+@onready var restart_button: Button = %RestartButton
+@onready var next_move_button: Button = %NextMoveButton
+@onready var info_label: Label = %InfoLabel
+@onready var board: BoardView = $BoardView
 
 var trainer := OpeningTrainer.new()
 var mode: int = Mode.GUIDED
 
 func _ready() -> void:
+	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.style_inset_card(notes_card)
+	ScreenChrome.style_section_label(opening_heading)
+	ScreenChrome.style_section_label(mode_heading)
+	ScreenChrome.style_section_label(notes_heading)
+	ScreenChrome.style_primary_button(next_move_button)
+
+	info_label.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
+	info_label.add_theme_font_size_override("font_size", 15)
+
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
 	restart_button.pressed.connect(_start_selected_opening)
 	next_move_button.pressed.connect(_on_next_move_pressed)
@@ -53,13 +71,14 @@ func _start_selected_opening() -> void:
 	board.clear_coach_overlays()
 	board.moves_enabled = mode == Mode.TEST
 	next_move_button.visible = mode == Mode.GUIDED
+	next_move_button.disabled = false
 
 	var opening: Dictionary = trainer.current_opening
 	if mode == Mode.GUIDED:
-		info_label.text = "Guided Mode — %s (%s perspective). Press 'Play Next Move' to step through." % [opening.get("name", ""), opening.get("perspective", "")]
+		info_label.text = "Guided Mode — %s (%s perspective).\n\nPress 'Play Next Move' to step through the book line with explanations." % [opening.get("name", ""), opening.get("perspective", "")]
 	else:
-		info_label.text = "Test Mode — %s (%s perspective). Play %s's moves from memory." % [opening.get("name", ""), opening.get("perspective", ""), opening.get("perspective", "")]
-	info_label.modulate = Color(1, 1, 1)
+		info_label.text = "Test Mode — %s (%s perspective).\n\nPlay %s's moves from memory." % [opening.get("name", ""), opening.get("perspective", ""), opening.get("perspective", "")]
+	info_label.modulate = Palette.TEXT_PRIMARY
 
 func _on_next_move_pressed() -> void:
 	if trainer.is_finished():
@@ -71,13 +90,13 @@ func _on_next_move_pressed() -> void:
 
 	var idea: String = step.get("key_idea", "")
 	if idea != "":
-		info_label.text = "%s — %s" % [step.get("san", ""), idea]
+		info_label.text = "%s\n\n%s" % [step.get("san", ""), idea]
 	else:
 		info_label.text = "%s" % step.get("san", "")
-	info_label.modulate = Color(1, 1, 1)
+	info_label.modulate = Palette.TEXT_PRIMARY
 
 	if trainer.is_finished():
-		info_label.text += "  (line complete!)"
+		info_label.text += "\n\n(Line complete!)"
 		next_move_button.disabled = true
 
 func _on_board_move_made(_move: Dictionary, san: String) -> void:
@@ -89,13 +108,13 @@ func _on_board_move_made(_move: Dictionary, san: String) -> void:
 
 	if result.get("finished", false) and result.get("correct", false):
 		info_label.text = "Correct! Line complete — you know this opening."
-		info_label.modulate = Color(0.3, 0.9, 0.3)
+		info_label.modulate = Palette.AI_EMERALD
 	elif result.get("correct", false):
-		info_label.text = "Correct! (opponent replied automatically)"
-		info_label.modulate = Color(0.3, 0.9, 0.3)
+		info_label.text = "Correct! Opponent replied automatically."
+		info_label.modulate = Palette.AI_EMERALD
 	elif result.get("finished", false):
 		info_label.text = "This line is already complete — restart to try again."
-		info_label.modulate = Color(1, 1, 1)
+		info_label.modulate = Palette.TEXT_PRIMARY
 	else:
-		info_label.text = "Not quite. Hint: %s" % result.get("hint", "")
-		info_label.modulate = Color(0.95, 0.4, 0.4)
+		info_label.text = "Not quite.\n\nHint: %s" % result.get("hint", "")
+		info_label.modulate = Palette.BLUNDER_RED

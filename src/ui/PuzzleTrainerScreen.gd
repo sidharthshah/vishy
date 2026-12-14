@@ -1,9 +1,8 @@
 extends Control
 
-## Chess Puzzle screen: mirrors BoardVisionScreen's Setup -> Active -> Summary
-## workflow. Every session samples a freshly shuffled queue from the verified
-## forced-mate pool (Mate in 1-3, White & Black to move), tracks timed or
-## unlimited sessions, and persists performance over time.
+## Chess Puzzle screen: unified slim top bar + right-hand sidebar layout,
+## 1-click setup card over the board, randomized forced-mate queue, animated
+## step-by-step solution playback, and persistent performance tracking.
 
 enum SessionState { SETUP, ACTIVE, FINISHED }
 
@@ -26,30 +25,31 @@ const SOL_ARROW_PREVIEW_SEC := 0.38
 const SOL_GLIDE_DURATION_SEC := 0.34
 const SOL_POST_MOVE_PAUSE_SEC := 0.42
 
-const FONT_REGULAR: Font = preload("res://assets/theme/JakartaRegular.tres")
-const FONT_SEMIBOLD: Font = preload("res://assets/theme/JakartaSemiBold.tres")
-const FONT_BOLD: Font = preload("res://assets/theme/JakartaBold.tres")
-const FONT_MONO: Font = preload("res://assets/theme/SpaceMonoRegular.tres")
-const FONT_MONO_BOLD: Font = preload("res://assets/theme/SpaceMonoBold.tres")
-
+@onready var header_bg: Panel = %HeaderBg
+@onready var screen_title: Label = %ScreenTitle
 @onready var back_button: Button = $BackButton
-@onready var history_button: Button = %HistoryButton
+@onready var flip_button: Button = %BoardControls/FlipButton
+@onready var coord_toggle: OptionButton = %BoardControls/CoordToggle
+@onready var sidebar: PanelContainer = %Sidebar
 @onready var perspective_pill: PanelContainer = %PerspectivePill
 @onready var perspective_icon: TextureRect = %PerspectiveIcon
 @onready var perspective_label: Label = %PerspectiveLabel
-@onready var flip_button: Button = %BoardControls/FlipButton
-@onready var coord_toggle: OptionButton = %BoardControls/CoordToggle
+@onready var timer_pill: PanelContainer = %TimerPill
+@onready var timer_label: Label = %TimerLabel
+@onready var puzzle_heading: Label = %PuzzleHeading
+@onready var puzzle_card: PanelContainer = %PuzzleCard
+@onready var info_label: Label = %InfoLabel
+@onready var feedback_label: Label = %FeedbackLabel
+@onready var stats_heading: Label = %StatsHeading
+@onready var stats_grid: GridContainer = %StatsGrid
+@onready var puzzle_action_row: HBoxContainer = %PuzzleActionRow
+@onready var solution_button: Button = %SolutionButton
+@onready var skip_button: Button = %SkipButton
+@onready var replay_button: Button = %ReplayButton
 @onready var active_controls: HBoxContainer = %ActiveControls
 @onready var end_session_button: Button = %EndSessionButton
 @onready var setup_button: Button = %SetupButton
-@onready var skip_button: Button = %SkipButton
-@onready var solution_button: Button = %SolutionButton
-@onready var replay_button: Button = %ReplayButton
-@onready var timer_pill: PanelContainer = %TimerPill
-@onready var timer_label: Label = %TimerLabel
-@onready var info_label: Label = $InfoLabel
-@onready var feedback_label: Label = $FeedbackLabel
-@onready var stats_label: Label = $StatsLabel
+@onready var history_button: Button = %HistoryButton
 @onready var board: BoardView = $BoardView
 
 var trainer := PuzzleTrainer.new()
@@ -60,6 +60,9 @@ var duration_limit_sec: int = DEFAULT_DURATION_SECONDS
 var session_state: int = SessionState.SETUP
 var session_elapsed_sec: float = 0.0
 var timer_paused: bool = false
+
+# Sidebar stat tiles
+var stat_tiles: Dictionary = {}
 
 # Active session puzzle queue & per-session stats
 var session_queue: Array = []
@@ -73,7 +76,7 @@ var current_puzzle_had_mistake: bool = false
 var current_puzzle_solution_shown: bool = false
 var current_puzzle_start_ms: int = 0
 var solve_times: Array = []
-var missed_puzzles: Array = []         # [{puzzle, mate_in, perspective, solution, reason}]
+var missed_puzzles: Array = []
 var last_summary: Dictionary = {}
 var last_is_new_best: bool = false
 var pending_advance_timer: float = -1.0
@@ -83,15 +86,15 @@ var sol_anim_active: bool = false
 var sol_anim_start_fen: String = ""
 var sol_anim_puzzle: Dictionary = {}
 var sol_anim_state: ChessBoardState
-var sol_anim_moves: Array = []          # [{move: Dictionary, san: String, is_player: bool}]
+var sol_anim_moves: Array = []
 var sol_anim_step: int = 0
-var sol_anim_phase: int = 0             # 0 = arrow preview, 1 = gliding, 2 = post-move pause
+var sol_anim_phase: int = 0
 var sol_anim_timer: float = 0.0
 
 # Setup card overlay references
 var setup_layer: CenterContainer
-var difficulty_buttons: Dictionary = {}  # mate_in -> Button
-var duration_buttons: Dictionary = {}    # seconds -> Button
+var difficulty_buttons: Dictionary = {}
+var duration_buttons: Dictionary = {}
 var setup_meta_label: Label
 var start_puzzles_button: Button
 
@@ -115,6 +118,26 @@ func _ready() -> void:
 	trainer.load_puzzles()
 	metrics_store.load_history()
 
+	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
+	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.style_inset_card(puzzle_card)
+	ScreenChrome.style_section_label(puzzle_heading)
+	ScreenChrome.style_section_label(stats_heading)
+
+	info_label.add_theme_font_override("font", ScreenChrome.FONT_BOLD)
+	info_label.add_theme_font_size_override("font_size", 18)
+	info_label.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
+
+	feedback_label.add_theme_font_override("font", ScreenChrome.FONT_SEMIBOLD)
+	feedback_label.add_theme_font_size_override("font_size", 13)
+
+	perspective_label.add_theme_font_override("font", ScreenChrome.FONT_MONO_BOLD)
+	perspective_label.add_theme_font_size_override("font_size", 11)
+	timer_label.add_theme_font_override("font", ScreenChrome.FONT_MONO_BOLD)
+	timer_label.add_theme_font_size_override("font_size", 16)
+
+	_build_sidebar_stats()
+
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
 	history_button.pressed.connect(_on_history_pressed)
 	flip_button.pressed.connect(board.flip_board)
@@ -129,14 +152,21 @@ func _ready() -> void:
 	board.move_made.connect(_on_board_move_made)
 	board.move_animation_finished.connect(_on_solution_glide_finished)
 
-	perspective_label.add_theme_font_override("font", FONT_MONO_BOLD)
-	perspective_label.add_theme_font_size_override("font_size", 11)
-	timer_label.add_theme_font_override("font", FONT_MONO_BOLD)
-	timer_label.add_theme_font_size_override("font_size", 16)
-
 	_build_setup_card()
 	_build_summary_overlay()
+	_update_perspective_pill(true)
 	_enter_setup()
+
+func _build_sidebar_stats() -> void:
+	for key_title in [
+		["solved", "SOLVED"],
+		["streak", "STREAK"],
+		["accuracy", "1ST-TRY ACC"],
+		["best", "BEST"],
+	]:
+		var tile := ScreenChrome.create_stat_tile(key_title[1], "--")
+		stats_grid.add_child(tile["card"])
+		stat_tiles[key_title[0]] = tile
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
@@ -191,7 +221,7 @@ func _on_skip_pressed() -> void:
 		_record_missed_puzzle("Skipped")
 		attempted_count += 1
 		current_streak = 0
-		_update_stats_bar()
+		_update_stats_panel()
 	_load_next_puzzle()
 
 func _on_solution_pressed() -> void:
@@ -212,7 +242,7 @@ func _on_solution_pressed() -> void:
 	solution_button.text = "Next Puzzle →"
 	skip_button.visible = false
 	replay_button.visible = true
-	_update_stats_bar()
+	_update_stats_panel()
 	_start_solution_animation(trainer.current_puzzle, trainer.state.to_fen(), trainer.move_index)
 
 func _on_replay_pressed() -> void:
@@ -317,7 +347,7 @@ func _format_highlighted_solution(active_rel_idx: int) -> String:
 			parts.append("[%s]" % san)
 		else:
 			parts.append(san)
-	return "Playing solution: %s" % " ".join(PackedStringArray(parts))
+	return "Playing: %s" % " ".join(PackedStringArray(parts))
 
 func _record_missed_puzzle(reason: String) -> void:
 	if trainer.current_puzzle.is_empty():
@@ -346,17 +376,18 @@ func _enter_setup() -> void:
 	pending_advance_timer = -1.0
 	overlay_backdrop.visible = false
 	setup_layer.visible = true
+	puzzle_action_row.visible = false
 	active_controls.visible = false
 	replay_button.visible = false
-	timer_pill.visible = false
-	perspective_pill.visible = false
-	info_label.text = ""
-	feedback_label.text = ""
+	info_label.text = "Ready"
+	feedback_label.text = "Pick difficulty & time limit, then press Start."
+	feedback_label.modulate = Palette.TEXT_MUTED
 	board.moves_enabled = false
 	board.load_position(ChessBoardState.START_FEN)
 	board.clear_coach_overlays()
+	_update_timer_display()
 	_refresh_setup_card()
-	_update_stats_bar()
+	_update_stats_panel()
 
 func _start_session() -> void:
 	session_queue = trainer.sample_random_queue(selected_mate_in)
@@ -380,18 +411,17 @@ func _start_session() -> void:
 
 	overlay_backdrop.visible = false
 	setup_layer.visible = false
+	puzzle_action_row.visible = true
 	active_controls.visible = true
 	end_session_button.text = "End Session"
 	skip_button.visible = true
 	solution_button.visible = true
 	solution_button.text = "Show Solution"
 	replay_button.visible = false
-	timer_pill.visible = true
-	perspective_pill.visible = true
 
 	_update_timer_display()
 	_load_next_puzzle()
-	_update_stats_bar()
+	_update_stats_panel()
 
 func _load_next_puzzle() -> void:
 	if session_queue.is_empty():
@@ -416,7 +446,6 @@ func _load_next_puzzle() -> void:
 	board.clear_coach_overlays()
 	board.moves_enabled = true
 
-	# Auto-orient board to the side to move
 	var white_to_move := trainer.perspective_color == ChessBoardState.WHITE
 	if board.board_is_white_at_bottom != white_to_move:
 		board.flip_board()
@@ -452,7 +481,7 @@ func _on_board_move_made(_move: Dictionary, san: String) -> void:
 		feedback_label.modulate = Palette.AI_EMERALD
 		board.moves_enabled = false
 		pending_advance_timer = AUTO_ADVANCE_DELAY_SEC
-		_update_stats_bar()
+		_update_stats_panel()
 	elif result.get("correct", false):
 		feedback_label.text = "Correct — keep going!"
 		feedback_label.modulate = Palette.AI_EMERALD
@@ -508,7 +537,7 @@ func _finish_session(timed_out: bool = false) -> void:
 
 	last_summary = summary
 	last_is_new_best = is_new_best
-	_update_stats_bar()
+	_update_stats_panel()
 	_show_session_summary_overlay(summary, is_new_best)
 
 func _difficulty_key() -> String:
@@ -537,28 +566,30 @@ func _format_clock(seconds: float) -> String:
 	return "%02d:%02d" % [mins, secs]
 
 func _update_timer_display() -> void:
-	var accent := Palette.TEXT_PRIMARY
+	var accent := Palette.TEXT_MUTED
 	var border_col := Palette.RAISED_BORDER
-	var bg_col := Palette.SURFACE_CARD
+	var bg_col := Palette.SURFACE_ELEVATED
 
 	if duration_limit_sec <= 0:
 		timer_label.text = "∞  %s" % _format_clock(floor(session_elapsed_sec))
-		accent = Palette.TACTICAL_BLUE
-		border_col = Palette.with_alpha(Palette.TACTICAL_BLUE, 0.45)
+		if session_state == SessionState.ACTIVE:
+			accent = Palette.TACTICAL_BLUE
+			border_col = Palette.with_alpha(Palette.TACTICAL_BLUE, 0.45)
 	else:
 		var remaining := maxf(0.0, float(duration_limit_sec) - session_elapsed_sec)
 		timer_label.text = _format_clock(remaining)
-		if remaining <= 5.0:
-			accent = Palette.BLUNDER_RED
-			border_col = Palette.with_alpha(Palette.BLUNDER_RED, 0.7)
-			bg_col = Palette.with_alpha(Palette.BLUNDER_RED, 0.14)
-		elif remaining <= 15.0:
-			accent = Palette.GOLD_WARNING
-			border_col = Palette.with_alpha(Palette.GOLD_WARNING, 0.65)
-			bg_col = Palette.with_alpha(Palette.GOLD_WARNING, 0.12)
-		else:
-			accent = Palette.AI_EMERALD
-			border_col = Palette.with_alpha(Palette.AI_EMERALD, 0.45)
+		if session_state == SessionState.ACTIVE:
+			if remaining <= 5.0:
+				accent = Palette.BLUNDER_RED
+				border_col = Palette.with_alpha(Palette.BLUNDER_RED, 0.7)
+				bg_col = Palette.with_alpha(Palette.BLUNDER_RED, 0.14)
+			elif remaining <= 15.0:
+				accent = Palette.GOLD_WARNING
+				border_col = Palette.with_alpha(Palette.GOLD_WARNING, 0.65)
+				bg_col = Palette.with_alpha(Palette.GOLD_WARNING, 0.12)
+			else:
+				accent = Palette.AI_EMERALD
+				border_col = Palette.with_alpha(Palette.AI_EMERALD, 0.45)
 
 	timer_label.add_theme_color_override("font_color", accent)
 	var sb := StyleBoxFlat.new()
@@ -566,8 +597,8 @@ func _update_timer_display() -> void:
 	sb.border_color = border_col
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 4
 	timer_pill.add_theme_stylebox_override("panel", sb)
@@ -578,9 +609,9 @@ func _update_perspective_pill(white_to_move: bool) -> void:
 
 	var sb := StyleBoxFlat.new()
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(16)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
 	sb.content_margin_top = 5
 	sb.content_margin_bottom = 5
 	if white_to_move:
@@ -588,36 +619,40 @@ func _update_perspective_pill(white_to_move: bool) -> void:
 		sb.border_color = Palette.with_alpha(Palette.TEXT_PRIMARY, 0.35)
 		perspective_label.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 	else:
-		sb.bg_color = Palette.with_alpha(Palette.SURFACE_CARD, 0.90)
+		sb.bg_color = Palette.SURFACE_ELEVATED
 		sb.border_color = Palette.with_alpha(Palette.TEXT_MUTED, 0.40)
 		perspective_label.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 	perspective_pill.add_theme_stylebox_override("panel", sb)
 
-func _update_stats_bar() -> void:
-	var acc_text := "--" if attempted_count == 0 else "%d%%" % int(round(float(clean_solves) / float(attempted_count) * 100.0))
+func _update_stats_panel() -> void:
 	var best := metrics_store.personal_best_solved(_difficulty_key(), duration_limit_sec)
-	var best_text := "--" if best == 0 else "%d" % best
-	stats_label.text = "Solved: %d   Streak: %d   1st-Try Accuracy: %s   Best (%s): %s" % [
-		solved_count,
-		current_streak,
-		acc_text,
-		_duration_display_name(duration_limit_sec),
-		best_text,
-	]
 
-## --- Setup Card (1-click Difficulty & Duration selector + Start Puzzles) ---
+	(stat_tiles["solved"]["value"] as Label).text = "%d" % solved_count
+	(stat_tiles["solved"]["value"] as Label).add_theme_color_override("font_color", Palette.AI_EMERALD if solved_count > 0 else Palette.TEXT_PRIMARY)
+
+	(stat_tiles["streak"]["value"] as Label).text = "%d" % current_streak
+	(stat_tiles["accuracy"]["value"] as Label).text = "--" if attempted_count == 0 else "%d%%" % int(round(float(clean_solves) / float(attempted_count) * 100.0))
+	(stat_tiles["accuracy"]["value"] as Label).add_theme_color_override("font_color", Palette.TACTICAL_BLUE if attempted_count > 0 else Palette.TEXT_MUTED)
+
+	(stat_tiles["best"]["title"] as Label).text = "BEST (%s)" % _duration_display_name(duration_limit_sec).to_upper()
+	(stat_tiles["best"]["value"] as Label).text = "--" if best == 0 else "%d" % best
+	(stat_tiles["best"]["value"] as Label).add_theme_color_override("font_color", Palette.GOLD_WARNING if best > 0 else Palette.TEXT_MUTED)
+
+## --- Setup Card (centered over the board column) ---
 
 func _build_setup_card() -> void:
 	setup_layer = CenterContainer.new()
 	setup_layer.name = "SetupLayer"
 	setup_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	setup_layer.offset_top = 72.0
-	setup_layer.offset_bottom = -42.0
+	setup_layer.offset_left = 24.0
+	setup_layer.offset_top = 74.0
+	setup_layer.offset_right = -420.0
+	setup_layer.offset_bottom = -20.0
 	setup_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(setup_layer)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(560, 0)
+	card.custom_minimum_size = Vector2(540, 0)
 	var card_sb := StyleBoxFlat.new()
 	card_sb.bg_color = Palette.with_alpha(Palette.SURFACE_CARD, 0.96)
 	card_sb.border_color = Palette.with_alpha(Palette.AI_EMERALD, 0.45)
@@ -643,7 +678,7 @@ func _build_setup_card() -> void:
 	var title := Label.new()
 	title.text = "Chess Puzzles"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", FONT_BOLD)
+	title.add_theme_font_override("font", ScreenChrome.FONT_BOLD)
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 	title_box.add_child(title)
@@ -651,21 +686,18 @@ func _build_setup_card() -> void:
 	var subtitle := Label.new()
 	subtitle.text = "Randomly sampled forced-mate puzzles — pick difficulty & duration."
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_override("font", FONT_REGULAR)
+	subtitle.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 	subtitle.add_theme_font_size_override("font_size", 13)
 	subtitle.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 	title_box.add_child(subtitle)
 
-	# Difficulty pills
 	var diff_section := VBoxContainer.new()
 	diff_section.add_theme_constant_override("separation", 8)
 	col.add_child(diff_section)
 
 	var diff_heading := Label.new()
 	diff_heading.text = "DIFFICULTY"
-	diff_heading.add_theme_font_override("font", FONT_MONO_BOLD)
-	diff_heading.add_theme_font_size_override("font_size", 11)
-	diff_heading.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	ScreenChrome.style_section_label(diff_heading)
 	diff_section.add_child(diff_heading)
 
 	var diff_row := HBoxContainer.new()
@@ -684,16 +716,13 @@ func _build_setup_card() -> void:
 		diff_row.add_child(btn)
 		difficulty_buttons[mate_n] = btn
 
-	# Duration pills
 	var dur_section := VBoxContainer.new()
 	dur_section.add_theme_constant_override("separation", 8)
 	col.add_child(dur_section)
 
 	var dur_heading := Label.new()
 	dur_heading.text = "TIME LIMIT"
-	dur_heading.add_theme_font_override("font", FONT_MONO_BOLD)
-	dur_heading.add_theme_font_size_override("font_size", 11)
-	dur_heading.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	ScreenChrome.style_section_label(dur_heading)
 	dur_section.add_child(dur_heading)
 
 	var dur_row := HBoxContainer.new()
@@ -712,28 +741,24 @@ func _build_setup_card() -> void:
 		dur_row.add_child(btn)
 		duration_buttons[secs] = btn
 
-	# Pool size + personal best summary line
 	setup_meta_label = Label.new()
 	setup_meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	setup_meta_label.add_theme_font_override("font", FONT_MONO)
+	setup_meta_label.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 	setup_meta_label.add_theme_font_size_override("font_size", 12)
 	setup_meta_label.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 	col.add_child(setup_meta_label)
 
-	# Primary Start Puzzles button
 	start_puzzles_button = Button.new()
 	start_puzzles_button.text = "Start Puzzles  →"
 	start_puzzles_button.custom_minimum_size = Vector2(0, 46)
-	start_puzzles_button.focus_mode = Control.FOCUS_NONE
-	start_puzzles_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	start_puzzles_button.pressed.connect(_start_session)
-	_style_primary_button(start_puzzles_button)
+	ScreenChrome.style_primary_button(start_puzzles_button, 15)
 	col.add_child(start_puzzles_button)
 
 	var tip := Label.new()
 	tip.text = "Press Space / Enter to start  ·  Fresh random shuffle every session"
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.add_theme_font_override("font", FONT_REGULAR)
+	tip.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 	tip.add_theme_font_size_override("font_size", 11)
 	tip.add_theme_color_override("font_color", Palette.with_alpha(Palette.TEXT_MUTED, 0.7))
 	col.add_child(tip)
@@ -741,12 +766,13 @@ func _build_setup_card() -> void:
 func _select_difficulty(mate_n: int) -> void:
 	selected_mate_in = mate_n
 	_refresh_setup_card()
-	_update_stats_bar()
+	_update_stats_panel()
 
 func _select_duration(seconds: int) -> void:
 	duration_limit_sec = seconds
+	_update_timer_display()
 	_refresh_setup_card()
-	_update_stats_bar()
+	_update_stats_panel()
 
 func _refresh_setup_card() -> void:
 	for mate_n in difficulty_buttons:
@@ -784,13 +810,13 @@ func _style_chip_button(btn: Button, selected: bool) -> void:
 		sb.border_color = Palette.AI_EMERALD
 		btn.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 		btn.add_theme_color_override("font_hover_color", Palette.TEXT_PRIMARY)
-		btn.add_theme_font_override("font", FONT_BOLD)
+		btn.add_theme_font_override("font", ScreenChrome.FONT_BOLD)
 	else:
 		sb.bg_color = Palette.SURFACE_ELEVATED
 		sb.border_color = Palette.RAISED_BORDER
 		btn.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 		btn.add_theme_color_override("font_hover_color", Palette.TEXT_PRIMARY)
-		btn.add_theme_font_override("font", FONT_SEMIBOLD)
+		btn.add_theme_font_override("font", ScreenChrome.FONT_SEMIBOLD)
 
 	var hover_sb: StyleBoxFlat = sb.duplicate()
 	if not selected:
@@ -800,24 +826,6 @@ func _style_chip_button(btn: Button, selected: bool) -> void:
 	btn.add_theme_stylebox_override("pressed", sb)
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	btn.add_theme_font_size_override("font_size", 13)
-
-func _style_primary_button(btn: Button) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Palette.AI_EMERALD
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	var hover_sb: StyleBoxFlat = sb.duplicate()
-	hover_sb.bg_color = Palette.BOARD_HIGHLIGHT
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("hover", hover_sb)
-	btn.add_theme_stylebox_override("pressed", sb)
-	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	btn.add_theme_color_override("font_color", Palette.BG_DEEP)
-	btn.add_theme_color_override("font_hover_color", Palette.BG_DEEP)
-	btn.add_theme_color_override("font_pressed_color", Palette.BG_DEEP)
-	btn.add_theme_font_override("font", FONT_BOLD)
-	btn.add_theme_font_size_override("font_size", 15)
 
 ## --- End-of-session summary & performance-over-time overlay ---
 
@@ -835,16 +843,7 @@ func _build_summary_overlay() -> void:
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(720, 520)
-	var card_sb := StyleBoxFlat.new()
-	card_sb.bg_color = Palette.SURFACE_CARD
-	card_sb.border_color = Palette.RAISED_BORDER
-	card_sb.set_border_width_all(1)
-	card_sb.set_corner_radius_all(16)
-	card_sb.content_margin_left = 28
-	card_sb.content_margin_right = 28
-	card_sb.content_margin_top = 24
-	card_sb.content_margin_bottom = 24
-	card.add_theme_stylebox_override("panel", card_sb)
+	ScreenChrome.style_sidebar_panel(card)
 	center.add_child(card)
 
 	var root_box := VBoxContainer.new()
@@ -861,13 +860,13 @@ func _build_summary_overlay() -> void:
 	header_row.add_child(title_col)
 
 	overlay_title = Label.new()
-	overlay_title.add_theme_font_override("font", FONT_BOLD)
+	overlay_title.add_theme_font_override("font", ScreenChrome.FONT_BOLD)
 	overlay_title.add_theme_font_size_override("font_size", 22)
 	overlay_title.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 	title_col.add_child(overlay_title)
 
 	overlay_subtitle = Label.new()
-	overlay_subtitle.add_theme_font_override("font", FONT_REGULAR)
+	overlay_subtitle.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 	overlay_subtitle.add_theme_font_size_override("font_size", 13)
 	overlay_subtitle.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 	title_col.add_child(overlay_subtitle)
@@ -889,7 +888,7 @@ func _build_summary_overlay() -> void:
 
 	overlay_best_badge_label = Label.new()
 	overlay_best_badge_label.text = "NEW PERSONAL BEST"
-	overlay_best_badge_label.add_theme_font_override("font", FONT_MONO_BOLD)
+	overlay_best_badge_label.add_theme_font_override("font", ScreenChrome.FONT_MONO_BOLD)
 	overlay_best_badge_label.add_theme_font_size_override("font_size", 11)
 	overlay_best_badge_label.add_theme_color_override("font_color", Palette.GOLD_WARNING)
 	overlay_best_badge.add_child(overlay_best_badge_label)
@@ -900,37 +899,9 @@ func _build_summary_overlay() -> void:
 
 	kpi_labels.clear()
 	for i in range(4):
-		var kpi_card := PanelContainer.new()
-		kpi_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var ksb := StyleBoxFlat.new()
-		ksb.bg_color = Palette.SURFACE_ELEVATED
-		ksb.border_color = Palette.RAISED_BORDER
-		ksb.set_border_width_all(1)
-		ksb.set_corner_radius_all(10)
-		ksb.content_margin_left = 14
-		ksb.content_margin_right = 14
-		ksb.content_margin_top = 10
-		ksb.content_margin_bottom = 10
-		kpi_card.add_theme_stylebox_override("panel", ksb)
-		kpi_row.add_child(kpi_card)
-
-		var kcol := VBoxContainer.new()
-		kcol.add_theme_constant_override("separation", 4)
-		kpi_card.add_child(kcol)
-
-		var ktitle := Label.new()
-		ktitle.add_theme_font_override("font", FONT_MONO_BOLD)
-		ktitle.add_theme_font_size_override("font_size", 10)
-		ktitle.add_theme_color_override("font_color", Palette.TEXT_MUTED)
-		kcol.add_child(ktitle)
-
-		var kval := Label.new()
-		kval.add_theme_font_override("font", FONT_BOLD)
-		kval.add_theme_font_size_override("font_size", 20)
-		kval.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
-		kcol.add_child(kval)
-
-		kpi_labels.append({"title": ktitle, "value": kval})
+		var tile := ScreenChrome.create_stat_tile("--", "--")
+		kpi_row.add_child(tile["card"])
+		kpi_labels.append(tile)
 
 	var chart_header := HBoxContainer.new()
 	root_box.add_child(chart_header)
@@ -938,21 +909,19 @@ func _build_summary_overlay() -> void:
 	var chart_title := Label.new()
 	chart_title.text = "PERFORMANCE OVER TIME"
 	chart_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chart_title.add_theme_font_override("font", FONT_MONO_BOLD)
-	chart_title.add_theme_font_size_override("font_size", 11)
-	chart_title.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	ScreenChrome.style_section_label(chart_title)
 	chart_header.add_child(chart_title)
 
 	var legend_pace := Label.new()
 	legend_pace.text = "● Pace (/min)   "
-	legend_pace.add_theme_font_override("font", FONT_MONO)
+	legend_pace.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 	legend_pace.add_theme_font_size_override("font_size", 11)
 	legend_pace.add_theme_color_override("font_color", Palette.AI_EMERALD)
 	chart_header.add_child(legend_pace)
 
 	var legend_acc := Label.new()
 	legend_acc.text = "● Accuracy (%)"
-	legend_acc.add_theme_font_override("font", FONT_MONO)
+	legend_acc.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 	legend_acc.add_theme_font_size_override("font_size", 11)
 	legend_acc.add_theme_color_override("font_color", Palette.TACTICAL_BLUE)
 	chart_header.add_child(legend_acc)
@@ -968,7 +937,7 @@ func _build_summary_overlay() -> void:
 
 	var missed_title := Label.new()
 	missed_title.text = "MISSED / SKIPPED SOLUTIONS"
-	missed_title.add_theme_font_override("font", FONT_MONO_BOLD)
+	missed_title.add_theme_font_override("font", ScreenChrome.FONT_MONO_BOLD)
 	missed_title.add_theme_font_size_override("font_size", 11)
 	missed_title.add_theme_color_override("font_color", Palette.GOLD_WARNING)
 	missed_section.add_child(missed_title)
@@ -979,9 +948,7 @@ func _build_summary_overlay() -> void:
 
 	recent_title_label = Label.new()
 	recent_title_label.text = "RECENT SESSIONS"
-	recent_title_label.add_theme_font_override("font", FONT_MONO_BOLD)
-	recent_title_label.add_theme_font_size_override("font_size", 11)
-	recent_title_label.add_theme_color_override("font_color", Palette.TEXT_MUTED)
+	ScreenChrome.style_section_label(recent_title_label)
 	root_box.add_child(recent_title_label)
 
 	recent_list = VBoxContainer.new()
@@ -1009,7 +976,7 @@ func _build_summary_overlay() -> void:
 	play_again_button.text = "Play Again"
 	play_again_button.custom_minimum_size = Vector2(140, 38)
 	play_again_button.pressed.connect(_start_session)
-	_style_primary_button(play_again_button)
+	ScreenChrome.style_primary_button(play_again_button)
 	footer.add_child(play_again_button)
 
 func _show_session_summary_overlay(summary: Dictionary, is_new_best: bool) -> void:
@@ -1097,7 +1064,7 @@ func _populate_missed_list() -> void:
 			str(item["solution"]),
 			str(item["reason"]),
 		]
-		lbl.add_theme_font_override("font", FONT_MONO)
+		lbl.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 		lbl.add_theme_font_size_override("font_size", 11)
 		lbl.add_theme_color_override("font_color", Palette.TEXT_PRIMARY)
 		row.add_child(lbl)
@@ -1120,6 +1087,7 @@ func _inspect_missed_puzzle(item: Dictionary) -> void:
 	info_label.text = "Review  ·  Mate in %d (%s)" % [int(item["mate_in"]), str(item["perspective"])]
 
 	overlay_backdrop.visible = false
+	puzzle_action_row.visible = true
 	active_controls.visible = true
 	end_session_button.text = "Back to Summary"
 	skip_button.visible = false
@@ -1135,7 +1103,7 @@ func _populate_recent_list(items: Array) -> void:
 	if items.is_empty():
 		var empty := Label.new()
 		empty.text = "No puzzle sessions recorded yet for this difficulty & duration."
-		empty.add_theme_font_override("font", FONT_REGULAR)
+		empty.add_theme_font_override("font", ScreenChrome.FONT_REGULAR)
 		empty.add_theme_font_size_override("font_size", 12)
 		empty.add_theme_color_override("font_color", Palette.TEXT_MUTED)
 		recent_list.add_child(empty)
@@ -1154,7 +1122,7 @@ func _populate_recent_list(items: Array) -> void:
 			float(s.get("avg_solve_sec", 0.0)),
 			int(s.get("best_streak", 0)),
 		]
-		row.add_theme_font_override("font", FONT_MONO)
+		row.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 		row.add_theme_font_size_override("font_size", 11)
 		row.add_theme_color_override("font_color", Palette.TEXT_PRIMARY if i == items.size() - 1 else Palette.TEXT_MUTED)
 		recent_list.add_child(row)
