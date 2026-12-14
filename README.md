@@ -8,29 +8,48 @@ endgames — all with a real chess engine checking your work.
 
 ## What you can do
 
-### Live Analysis Board
+<table>
+<tr>
+<td width="50%">
+
+**Live Analysis Board**
 Play out any position and see Stockfish's evaluation and top candidate moves
 update in real time.
 
 ![Live Analysis Board](docs/screenshots/analysis_board.png)
 
-### Board Vision Drills
+</td>
+<td width="50%">
+
+**Board Vision Drills**
 Sharpen how fast you can find squares and read colors/ranks, with live
 accuracy and reaction-time stats.
 
 ![Board Vision Drills](docs/screenshots/board_vision.png)
 
-### Opening Trainer
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+**Opening Trainer**
 Step through book lines with explanations (Guided Mode), or test your memory
 and get hints when you go off-script (Test Mode).
 
 ![Opening Trainer](docs/screenshots/opening_trainer.png)
 
-### Endgame Trainer
+</td>
+<td width="50%">
+
+**Endgame Trainer**
 Practice classic endgames (king-and-pawn opposition, Lucena, Philidor, basic
 mates, and more) with every move checked against the engine.
 
 ![Endgame Trainer](docs/screenshots/endgame_trainer.png)
+
+</td>
+</tr>
+</table>
 
 ## Requirements
 
