@@ -28,6 +28,7 @@ const FONT_MONO_BOLD: Font = preload("res://assets/theme/SpaceMonoBold.tres")
 @onready var endgame_card: ModeCard = %EndgameCard
 @onready var puzzle_card: ModeCard = %PuzzleCard
 @onready var music_button: Button = %MusicButton
+@onready var music_volume_slider: HSlider = %MusicVolumeSlider
 @onready var quit_button: Button = %QuitButton
 
 func _ready() -> void:
@@ -178,6 +179,7 @@ func _style_chrome() -> void:
 	music_button.add_theme_stylebox_override("pressed", music_hover)
 	music_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	ScreenChrome.wire_music_button(music_button, true)
+	ScreenChrome.wire_volume_slider(music_volume_slider)
 
 func _update_engine_status() -> void:
 	var has_engine := not StockfishLocator.find_path().is_empty()

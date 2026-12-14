@@ -59,8 +59,65 @@ static func style_board_controls(flip_button: Button, coord_toggle: OptionButton
 		music_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		parent.add_child(music_btn)
 		parent.move_child(music_btn, 0)
-		parent.offset_left -= 50.0
+
+		var vol_slider := HSlider.new()
+		vol_slider.name = "VolumeSlider"
+		vol_slider.custom_minimum_size = Vector2(78, 36)
+		vol_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		parent.add_child(vol_slider)
+		parent.move_child(vol_slider, 1)
+
+		parent.offset_left -= 138.0
 		wire_music_button(music_btn, false)
+		wire_volume_slider(vol_slider)
+
+static func wire_volume_slider(slider: HSlider) -> void:
+	slider.min_value = 0.0
+	slider.max_value = 100.0
+	slider.step = 5.0
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	slider.tooltip_text = "Background Music Volume"
+
+	var track := StyleBoxFlat.new()
+	track.bg_color = Palette.RAISED_BORDER
+	track.set_corner_radius_all(3)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	slider.add_theme_stylebox_override("slider", track)
+
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Palette.AI_EMERALD
+	fill.set_corner_radius_all(3)
+	fill.content_margin_top = 3
+	fill.content_margin_bottom = 3
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	var fill_hl: StyleBoxFlat = fill.duplicate()
+	fill_hl.bg_color = Palette.BOARD_HIGHLIGHT
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill_hl)
+
+	var bgm: Node = slider.get_tree().root.get_node_or_null("BackgroundMusic") if slider.is_inside_tree() else null
+	var init_pct: float = bgm.get_volume_percent() if (bgm != null and bgm.has_method("get_volume_percent")) else 65.0
+	var init_on: bool = bgm.is_enabled() if (bgm != null and bgm.has_method("is_enabled")) else true
+	slider.set_value_no_signal(init_pct)
+	slider.modulate = Color(1, 1, 1, 1.0 if init_on else 0.45)
+
+	slider.value_changed.connect(func(v: float):
+		var m: Node = slider.get_tree().root.get_node_or_null("BackgroundMusic")
+		if m != null and m.has_method("set_volume_percent"):
+			m.set_volume_percent(v)
+	)
+	if bgm != null:
+		if bgm.has_signal("volume_changed"):
+			bgm.volume_changed.connect(func(v: float):
+				if is_instance_valid(slider):
+					slider.set_value_no_signal(v)
+			)
+		if bgm.has_signal("music_toggled"):
+			bgm.music_toggled.connect(func(is_on: bool):
+				if is_instance_valid(slider):
+					slider.modulate = Color(1, 1, 1, 1.0 if is_on else 0.45)
+			)
 
 static func wire_music_button(btn: Button, show_label: bool = true) -> void:
 	btn.focus_mode = Control.FOCUS_NONE

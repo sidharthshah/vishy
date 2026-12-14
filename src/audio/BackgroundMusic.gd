@@ -5,15 +5,17 @@ extends Node
 ## supports smooth fade on toggle, and persists the user's on/off preference.
 
 signal music_toggled(enabled: bool)
+signal volume_changed(percent: float)
 
 const TRACK_PATH := "res://assets/audio/ambient_chess.wav"
 const SETTINGS_PATH := "user://audio_settings.json"
-const TARGET_VOLUME_DB := -12.0
+const MAX_VOLUME_DB := -6.0
 const MUTED_VOLUME_DB := -60.0
 const FADE_DURATION_SEC := 0.35
 
 var player: AudioStreamPlayer
 var enabled: bool = true
+var volume_percent: float = 65.0
 var fade_tween: Tween
 
 func _ready() -> void:
@@ -43,10 +45,38 @@ func _ready() -> void:
 	if enabled and player.stream != null:
 		player.volume_db = MUTED_VOLUME_DB
 		player.play()
-		_fade_to(TARGET_VOLUME_DB, false)
+		_fade_to(_target_db(), false)
+
+func _target_db() -> float:
+	if volume_percent <= 0.5:
+		return MUTED_VOLUME_DB
+	return linear_to_db(clampf(volume_percent / 100.0, 0.01, 1.0)) + MAX_VOLUME_DB
 
 func is_enabled() -> bool:
 	return enabled
+
+func get_volume_percent() -> float:
+	return volume_percent
+
+func set_volume_percent(pct: float) -> void:
+	var clamped := clampf(pct, 0.0, 100.0)
+	if absf(clamped - volume_percent) < 0.01:
+		return
+	volume_percent = clamped
+	if volume_percent > 0.5 and not enabled:
+		enabled = true
+		music_toggled.emit(true)
+	_save_settings()
+	volume_changed.emit(volume_percent)
+
+	if DisplayServer.get_name() == "headless" or player == null or player.stream == null:
+		return
+	if enabled:
+		if not player.playing:
+			player.play()
+		if fade_tween != null and fade_tween.is_valid():
+			fade_tween.kill()
+		player.volume_db = _target_db()
 
 func toggle() -> void:
 	set_enabled(not enabled)
@@ -65,7 +95,7 @@ func set_enabled(new_enabled: bool) -> void:
 		if not player.playing:
 			player.volume_db = MUTED_VOLUME_DB
 			player.play()
-		_fade_to(TARGET_VOLUME_DB, false)
+		_fade_to(_target_db(), false)
 	else:
 		_fade_to(MUTED_VOLUME_DB, true)
 
@@ -88,12 +118,18 @@ func _load_settings() -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
-	if parsed is Dictionary and parsed.has("music_enabled"):
-		enabled = bool(parsed["music_enabled"])
+	if parsed is Dictionary:
+		if parsed.has("music_enabled"):
+			enabled = bool(parsed["music_enabled"])
+		if parsed.has("volume_percent"):
+			volume_percent = clampf(float(parsed["volume_percent"]), 0.0, 100.0)
 
 func _save_settings() -> void:
 	var file := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if file == null:
 		return
-	file.store_string(JSON.stringify({"music_enabled": enabled}, "\t"))
+	file.store_string(JSON.stringify({
+		"music_enabled": enabled,
+		"volume_percent": snappedf(volume_percent, 1.0),
+	}, "\t"))
 	file.close()
