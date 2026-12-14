@@ -22,8 +22,9 @@ update in real time.
 <td width="50%">
 
 **Board Vision Drills**
-Sharpen how fast you can find squares and read colors/ranks, with live
-accuracy and reaction-time stats.
+Sharpen how fast you can find squares and read colors/ranks in timed (30–120s)
+or unlimited sessions, with live accuracy, reaction-time stats, and
+performance-over-time tracking.
 
 ![Board Vision Drills](docs/screenshots/board_vision.png)
 
@@ -53,9 +54,9 @@ mates, and more) with every move checked against the engine.
 <td colspan="2">
 
 **Chess Puzzles**
-Solve forced-mate puzzles (mate in 2–3) by playing your side's moves on the
-board — every puzzle is verified against Stockfish, and wrong guesses just
-ask you to try again rather than giving the answer away.
+Solve randomly sampled forced-mate puzzles (mate in 1–3) in timed or unlimited
+sessions — every puzzle is verified against Stockfish, with animated
+step-by-step solution playback, missed-puzzle review, and performance tracking.
 
 ![Chess Puzzles](docs/screenshots/puzzle_trainer.png)
 
@@ -81,7 +82,7 @@ from a terminal:
 ```
 
 It opens straight into the main menu — pick a mode to get started. Every
-screen has a "< Back to Menu" button to return and try something else.
+screen has a "< Menu" button to return and try something else.
 
 ## More
 
