@@ -29,7 +29,7 @@ func _initialize() -> void:
 	current_scene = menu
 	_defer_check(func():
 		_check("App boots into MainMenu", current_scene.name == "MainMenu")
-		_press(menu.get_node("Panel/VBox/AnalysisButton"))
+		_press(menu.get_node("%AnalysisCard"))
 		_defer_check(func():
 			_check("AnalysisButton navigates to AnalysisBoard", current_scene.name == "AnalysisBoard", "got %s" % current_scene.name)
 			_press(current_scene.get_node("BackButton"))
@@ -41,7 +41,7 @@ func _initialize() -> void:
 	)
 
 func _test_board_vision() -> void:
-	_press(current_scene.get_node("Panel/VBox/BoardVisionButton"))
+	_press(current_scene.get_node("%BoardVisionCard"))
 	_defer_check(func():
 		_check("BoardVisionButton navigates to BoardVisionScreen", current_scene.name == "BoardVisionScreen", "got %s" % current_scene.name)
 		_press(current_scene.get_node("BackButton"))
@@ -52,7 +52,7 @@ func _test_board_vision() -> void:
 	)
 
 func _test_opening_trainer() -> void:
-	_press(current_scene.get_node("Panel/VBox/OpeningTrainerButton"))
+	_press(current_scene.get_node("%OpeningCard"))
 	_defer_check(func():
 		_check("OpeningTrainerButton navigates to OpeningTrainerScreen", current_scene.name == "OpeningTrainerScreen", "got %s" % current_scene.name)
 		_press(current_scene.get_node("BackButton"))
@@ -63,7 +63,7 @@ func _test_opening_trainer() -> void:
 	)
 
 func _test_endgame_trainer() -> void:
-	_press(current_scene.get_node("Panel/VBox/EndgameTrainerButton"))
+	_press(current_scene.get_node("%EndgameCard"))
 	_defer_check(func():
 		_check("EndgameTrainerButton navigates to EndgameTrainerScreen", current_scene.name == "EndgameTrainerScreen", "got %s" % current_scene.name)
 		_press(current_scene.get_node("BackButton"))

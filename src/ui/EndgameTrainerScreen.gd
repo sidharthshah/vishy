@@ -10,6 +10,8 @@ extends Control
 @onready var info_label: Label = $InfoLabel
 @onready var feedback_label: Label = $FeedbackLabel
 @onready var board: BoardView = $BoardView
+@onready var flip_button: Button = %BoardControls/FlipButton
+@onready var coord_toggle: OptionButton = %BoardControls/CoordToggle
 
 var worker: UciWorker
 var trainer := EndgameTrainer.new()
@@ -19,6 +21,9 @@ func _ready() -> void:
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
 	restart_button.pressed.connect(_start_selected_scenario)
 	board.move_made.connect(_on_board_move_made)
+	flip_button.pressed.connect(board.flip_board)
+	BoardView.populate_coordinate_toggle(coord_toggle)
+	coord_toggle.item_selected.connect(func(idx): board.set_coordinate_mode(coord_toggle.get_item_id(idx)))
 
 	trainer.load_endgames()
 	for scenario in trainer.scenarios:

@@ -11,6 +11,8 @@ const ANALYSIS_MOVETIME_MS := 1000
 @onready var board: BoardView = $BoardView
 @onready var eval_bar: EvalBar = $EvalBar
 @onready var back_button: Button = $BackButton
+@onready var flip_button: Button = %BoardControls/FlipButton
+@onready var coord_toggle: OptionButton = %BoardControls/CoordToggle
 
 var worker: UciWorker
 var multipv_lines: Dictionary = {}  # multipv index -> info dict
@@ -19,6 +21,9 @@ const MULTIPV_ARROW_COLORS := ["green", "blue", "blue"]
 
 func _ready() -> void:
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
+	flip_button.pressed.connect(board.flip_board)
+	BoardView.populate_coordinate_toggle(coord_toggle)
+	coord_toggle.item_selected.connect(func(idx): board.set_coordinate_mode(coord_toggle.get_item_id(idx)))
 
 	var stockfish_path := StockfishLocator.find_path()
 	if stockfish_path == "":

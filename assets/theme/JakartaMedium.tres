@@ -1,0 +1,9 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/PlusJakartaSans.ttf" id="1_rk5vf"]
+
+[resource]
+base_font = ExtResource("1_rk5vf")
+variation_opentype = {
+"wght": 500
+}

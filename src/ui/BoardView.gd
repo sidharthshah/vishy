@@ -11,22 +11,28 @@ signal square_clicked(sq: int)
 
 enum CoordinateMode { ON, OFF, HOVER }
 
-const SQUARE_COLOR_LIGHT := Color("eeeed2")
-const SQUARE_COLOR_DARK := Color("769656")
-const HIGHLIGHT_LAST_MOVE := Color(1.0, 1.0, 0.0, 0.35)
-const HIGHLIGHT_CHECK := Color(1.0, 0.1, 0.1, 0.55)
-const HIGHLIGHT_SELECTED := Color(0.2, 0.6, 1.0, 0.4)
-const HIGHLIGHT_LEGAL_TARGET := Color(0.1, 0.1, 0.1, 0.25)
+const SQUARE_COLOR_LIGHT := Palette.BOARD_LIGHT
+const SQUARE_COLOR_DARK := Palette.BOARD_DARK
+static var HIGHLIGHT_LAST_MOVE: Color = Palette.with_alpha(Palette.MOVE_INDICATOR, 0.45)
+static var HIGHLIGHT_CHECK: Color = Palette.with_alpha(Palette.BLUNDER_RED, 0.55)
+static var HIGHLIGHT_SELECTED: Color = Palette.with_alpha(Palette.BOARD_HIGHLIGHT, 0.45)
+static var HIGHLIGHT_LEGAL_TARGET: Color = Palette.with_alpha(Palette.BOARD_HIGHLIGHT, 0.3)
 
-const ARROW_COLORS := {
-	"green": Color(0.2, 0.75, 0.2, 0.85),
-	"red": Color(0.85, 0.15, 0.15, 0.85),
-	"blue": Color(0.15, 0.4, 0.85, 0.85),
+static var ARROW_COLORS: Dictionary = {
+	"green": Palette.with_alpha(Palette.ARROW_BEST_MOVE, 0.9),
+	"red": Palette.with_alpha(Palette.ARROW_THREAT, 0.9),
+	"blue": Palette.with_alpha(Palette.ARROW_TACTICAL, 0.9),
 }
 
-const PIECE_GLYPHS := {
-	1: "♙", 2: "♘", 3: "♗", 4: "♖", 5: "♕", 6: "♔",
-	-1: "♟", -2: "♞", -3: "♝", -4: "♜", -5: "♛", -6: "♚",
+## "cburnett" piece set (see assets/pieces/ATTRIBUTION.md). Loaded once per
+## script, not per-instance, since every BoardView shares the same textures.
+static var PIECE_TEXTURES: Dictionary = {
+	1: preload("res://assets/pieces/wP.svg"), 2: preload("res://assets/pieces/wN.svg"),
+	3: preload("res://assets/pieces/wB.svg"), 4: preload("res://assets/pieces/wR.svg"),
+	5: preload("res://assets/pieces/wQ.svg"), 6: preload("res://assets/pieces/wK.svg"),
+	-1: preload("res://assets/pieces/bP.svg"), -2: preload("res://assets/pieces/bN.svg"),
+	-3: preload("res://assets/pieces/bB.svg"), -4: preload("res://assets/pieces/bR.svg"),
+	-5: preload("res://assets/pieces/bQ.svg"), -6: preload("res://assets/pieces/bK.svg"),
 }
 
 var state: ChessBoardState
@@ -58,8 +64,6 @@ var arrows: Array = []            # [{from:int, to:int, color:String}]
 var highlight_squares: Array = [] # [int]
 
 @onready var promotion_modal: Control = $PromotionModal
-@onready var flip_button: Button = $Controls/FlipButton
-@onready var coord_toggle: OptionButton = $Controls/CoordToggle
 
 func _ready() -> void:
 	state = ChessBoardState.new()
@@ -71,14 +75,6 @@ func _ready() -> void:
 		$PromotionModal/Row/RookButton.pressed.connect(func(): resolve_promotion(4))
 		$PromotionModal/Row/BishopButton.pressed.connect(func(): resolve_promotion(3))
 		$PromotionModal/Row/KnightButton.pressed.connect(func(): resolve_promotion(2))
-	if flip_button:
-		flip_button.pressed.connect(flip_board)
-	if coord_toggle:
-		coord_toggle.add_item("Coordinates: On", CoordinateMode.ON)
-		coord_toggle.add_item("Coordinates: Off", CoordinateMode.OFF)
-		coord_toggle.add_item("Coordinates: Hover", CoordinateMode.HOVER)
-		coord_toggle.selected = 0
-		coord_toggle.item_selected.connect(func(idx): set_coordinate_mode(coord_toggle.get_item_id(idx)))
 	_recompute_layout()
 	queue_redraw()
 
@@ -120,6 +116,18 @@ func _screen_pos_to_square(pos: Vector2) -> int:
 	return _screen_rank_file_to_square(sf.x, sf.y)
 
 ## --- Public API ---
+
+## Flip Board / Coordinates controls live in each screen's own top bar (not
+## inside BoardView itself — a shared Control positioned relative to the
+## board's own rect would sit on top of the board, since the board is drawn
+## centered within that same rect). This helper just populates the dropdown
+## items consistently; screens wire selection to set_coordinate_mode().
+static func populate_coordinate_toggle(toggle: OptionButton) -> void:
+	toggle.clear()
+	toggle.add_item("Coordinates: On", CoordinateMode.ON)
+	toggle.add_item("Coordinates: Off", CoordinateMode.OFF)
+	toggle.add_item("Coordinates: Hover", CoordinateMode.HOVER)
+	toggle.selected = 0
 
 func flip_board() -> void:
 	board_is_white_at_bottom = not board_is_white_at_bottom
@@ -331,21 +339,16 @@ func _fill_square(sq: int, color: Color) -> void:
 	draw_rect(rect, color)
 
 func _draw_pieces() -> void:
-	var font := ThemeDB.fallback_font
-	var font_size := maxi(1, int(square_size * 0.72))
+	var piece_size := square_size * 0.82
 	for sq in range(64):
 		if dragging and sq == drag_from_square:
 			continue
 		var piece: int = state.board[sq]
 		if piece == ChessBoardState.EMPTY:
 			continue
-		var glyph: String = PIECE_GLYPHS[piece]
 		var center := square_center(sq)
-		var text_size := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
-		var draw_pos := center - Vector2(text_size.x / 2.0, -text_size.y / 4.0)
-		var fill_color := Color.WHITE if piece > 0 else Color.BLACK
-		draw_string(font, draw_pos, glyph, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, fill_color)
-		draw_string_outline(font, draw_pos, glyph, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, 2, Color(0.3, 0.3, 0.3))
+		var rect := Rect2(center - Vector2(piece_size, piece_size) / 2.0, Vector2(piece_size, piece_size))
+		draw_texture_rect(PIECE_TEXTURES[piece], rect, false)
 
 func _draw_drag_ghost() -> void:
 	if not dragging or drag_from_square == -1:
@@ -353,14 +356,9 @@ func _draw_drag_ghost() -> void:
 	var piece: int = state.board[drag_from_square]
 	if piece == ChessBoardState.EMPTY:
 		return
-	var font := ThemeDB.fallback_font
-	var font_size := maxi(1, int(square_size * 0.72))
-	var glyph: String = PIECE_GLYPHS[piece]
-	var text_size := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
-	var draw_pos := drag_mouse_pos - Vector2(text_size.x / 2.0, -text_size.y / 4.0)
-	var fill_color := Color.WHITE if piece > 0 else Color.BLACK
-	draw_string(font, draw_pos, glyph, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, fill_color)
-	draw_string_outline(font, draw_pos, glyph, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, 2, Color(0.3, 0.3, 0.3))
+	var piece_size := square_size * 0.82
+	var rect := Rect2(drag_mouse_pos - Vector2(piece_size, piece_size) / 2.0, Vector2(piece_size, piece_size))
+	draw_texture_rect(PIECE_TEXTURES[piece], rect, false)
 
 func _draw_coach_overlays() -> void:
 	for arrow in arrows:

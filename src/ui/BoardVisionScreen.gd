@@ -9,6 +9,7 @@ enum Mode { COORDINATE, COLOR_RANK }
 const EMPTY_FEN := "8/8/8/8/8/8/8/8 w - - 0 1"
 
 @onready var back_button: Button = $BackButton
+@onready var flip_button: Button = %FlipButton
 @onready var mode_toggle: OptionButton = $TopBar/ModeToggle
 @onready var prompt_label: Label = $PromptLabel
 @onready var feedback_label: Label = $FeedbackLabel
@@ -22,6 +23,7 @@ var prompt_start_ms: int = 0
 
 func _ready() -> void:
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
+	flip_button.pressed.connect(func(): board.flip_board())
 
 	mode_toggle.add_item("Coordinate Flash", Mode.COORDINATE)
 	mode_toggle.add_item("Color/Rank Flash", Mode.COLOR_RANK)

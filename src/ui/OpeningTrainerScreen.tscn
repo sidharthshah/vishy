@@ -20,17 +20,39 @@ offset_right = 190.0
 offset_bottom = 48.0
 text = "< Back to Menu"
 
+[node name="BoardControls" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 48.0
+grow_horizontal = 0
+theme_override_constants/separation = 10
+
+[node name="FlipButton" type="Button" parent="BoardControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(130, 36)
+text = "Flip Board"
+
+[node name="CoordToggle" type="OptionButton" parent="BoardControls"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 36)
+
 [node name="TopBar" type="HBoxContainer" parent="."]
 layout_mode = 1
-offset_left = 210.0
-offset_top = 12.0
-offset_right = 960.0
-offset_bottom = 48.0
+offset_left = 12.0
+offset_top = 56.0
+offset_right = 820.0
+offset_bottom = 92.0
 theme_override_constants/separation = 10
 
 [node name="OpeningPicker" type="OptionButton" parent="TopBar"]
 layout_mode = 2
-custom_minimum_size = Vector2(320, 36)
+custom_minimum_size = Vector2(340, 36)
 
 [node name="ModeToggle" type="OptionButton" parent="TopBar"]
 layout_mode = 2
@@ -38,7 +60,7 @@ custom_minimum_size = Vector2(180, 36)
 
 [node name="RestartButton" type="Button" parent="TopBar"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(140, 36)
 text = "Restart Line"
 
 [node name="NextMoveButton" type="Button" parent="."]
@@ -59,9 +81,9 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 12.0
-offset_top = 60.0
+offset_top = 104.0
 offset_right = -12.0
-offset_bottom = 134.0
+offset_bottom = 178.0
 autowrap_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 18
@@ -72,7 +94,7 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 140.0
+offset_top = 184.0
 offset_bottom = -64.0
 grow_horizontal = 2
 grow_vertical = 2

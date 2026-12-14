@@ -4,18 +4,33 @@ A local-first desktop chess coach built with Godot and Stockfish. Analyze
 positions live, drill your board vision, learn openings, and practice
 endgames — all with a real chess engine checking your work.
 
+![Main menu](docs/screenshots/main_menu.png)
+
 ## What you can do
 
-- **Live Analysis Board** — play out any position and see Stockfish's
-  evaluation and top candidate moves update in real time.
-- **Board Vision Drills** — sharpen how fast you can find squares and read
-  colors/ranks, with live accuracy and reaction-time stats.
-- **Opening Trainer** — step through book lines with explanations (Guided
-  Mode), or test your memory and get hints when you go off-script (Test
-  Mode).
-- **Endgame Trainer** — practice classic endgames (king-and-pawn opposition,
-  Lucena, Philidor, basic mates, and more) with every move checked against
-  the engine.
+### Live Analysis Board
+Play out any position and see Stockfish's evaluation and top candidate moves
+update in real time.
+
+![Live Analysis Board](docs/screenshots/analysis_board.png)
+
+### Board Vision Drills
+Sharpen how fast you can find squares and read colors/ranks, with live
+accuracy and reaction-time stats.
+
+![Board Vision Drills](docs/screenshots/board_vision.png)
+
+### Opening Trainer
+Step through book lines with explanations (Guided Mode), or test your memory
+and get hints when you go off-script (Test Mode).
+
+![Opening Trainer](docs/screenshots/opening_trainer.png)
+
+### Endgame Trainer
+Practice classic endgames (king-and-pawn opposition, Lucena, Philidor, basic
+mates, and more) with every move checked against the engine.
+
+![Endgame Trainer](docs/screenshots/endgame_trainer.png)
 
 ## Requirements
 

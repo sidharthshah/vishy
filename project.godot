@@ -21,9 +21,9 @@ window/dpi/allow_hidpi=false
 
 [gui]
 
-theme/default_font_size=20
 theme/custom="res://assets/theme/AppTheme.tres"
 
 [rendering]
 
 renderer/rendering_method="forward_plus"
+environment/defaults/default_clear_color=Color(0.0352941, 0.0509804, 0.0862745, 1)
