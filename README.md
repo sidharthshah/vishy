@@ -49,6 +49,18 @@ mates, and more) with every move checked against the engine.
 
 </td>
 </tr>
+<tr>
+<td colspan="2">
+
+**Chess Puzzles**
+Solve forced-mate puzzles (mate in 2–3) by playing your side's moves on the
+board — every puzzle is verified against Stockfish, and wrong guesses just
+ask you to try again rather than giving the answer away.
+
+![Chess Puzzles](docs/screenshots/puzzle_trainer.png)
+
+</td>
+</tr>
 </table>
 
 ## Requirements

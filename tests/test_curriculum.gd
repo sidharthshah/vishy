@@ -39,6 +39,8 @@ func _initialize() -> void:
 	_test_board_vision_notation_sequence()
 	_test_opening_trainer_guided_and_test_mode()
 	_test_opening_trainer_dataset_is_legal()
+	_test_puzzle_trainer_solve_flow()
+	_test_puzzle_dataset_is_legal_and_mates()
 	_test_endgame_dataset_loads_and_is_legal()
 
 	# Kick off the async engine-dependent endgame classification tests.
@@ -173,6 +175,52 @@ func _test_opening_trainer_dataset_is_legal() -> void:
 				ok = false
 				break
 		_check("Opening '%s' book line is fully legal" % opening.get("name", "?"), ok)
+
+## --- PuzzleTrainer ---
+
+func _test_puzzle_trainer_solve_flow() -> void:
+	var trainer_p := PuzzleTrainer.new()
+	var loaded := trainer_p.load_puzzles("res://assets/data/puzzles.json")
+	_check("puzzles.json loads", loaded)
+	_check("puzzles.json has entries", trainer_p.puzzles.size() > 0)
+
+	# Solve the first puzzle (mate-in-2: Bc3+ Ka4 Qb4#) to exercise the full
+	# correct/incorrect/auto-reply/solved pipeline end to end.
+	var puzzle: Dictionary = trainer_p.puzzles[0]
+	trainer_p.start_puzzle(puzzle)
+
+	var wrong := trainer_p.attempt_move("Qb2")
+	_check("Wrong puzzle guess rejected", not wrong["correct"])
+	_check("Wrong guess does not advance the puzzle", trainer_p.move_index == 0)
+
+	var first := trainer_p.attempt_move("Bc3+")
+	_check("Correct first move accepted", first["correct"])
+	_check("Forced opponent reply auto-played", trainer_p.move_index == 2, "move_index=%d" % trainer_p.move_index)
+	_check("Puzzle not yet solved", not first.get("solved", false))
+
+	var second := trainer_p.attempt_move("Qb4#")
+	_check("Final mating move accepted", second["correct"])
+	_check("Puzzle reports solved", second.get("solved", false))
+	_check("Board is actually in checkmate", MoveValidator.is_checkmate(trainer_p.state))
+
+func _test_puzzle_dataset_is_legal_and_mates() -> void:
+	var t := PuzzleTrainer.new()
+	var loaded := t.load_puzzles("res://assets/data/puzzles.json")
+	_check("puzzles.json loads for dataset check", loaded)
+
+	for puzzle in t.puzzles:
+		var pt := PuzzleTrainer.new()
+		pt.puzzles = t.puzzles
+		pt.start_puzzle(puzzle)
+		var ok := true
+		while not pt.is_finished():
+			var move: Dictionary = pt._apply_solution_move_at_index(pt.move_index)
+			if move.is_empty():
+				ok = false
+				break
+		_check("Puzzle '%s' solution line is fully legal" % puzzle.get("id", "?"), ok)
+		if ok:
+			_check("Puzzle '%s' solution line ends in checkmate" % puzzle.get("id", "?"), MoveValidator.is_checkmate(pt.state))
 
 ## --- EndgameTrainer (sync dataset check; async classification below) ---
 

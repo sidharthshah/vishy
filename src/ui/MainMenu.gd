@@ -13,6 +13,7 @@ extends Control
 @onready var board_vision_card: ModeCard = %BoardVisionCard
 @onready var opening_card: ModeCard = %OpeningCard
 @onready var endgame_card: ModeCard = %EndgameCard
+@onready var puzzle_card: ModeCard = %PuzzleCard
 @onready var quit_button: Button = %QuitButton
 
 func _ready() -> void:
@@ -22,6 +23,7 @@ func _ready() -> void:
 	board_vision_card.pressed.connect(func(): _go_to("res://src/ui/BoardVisionScreen.tscn"))
 	opening_card.pressed.connect(func(): _go_to("res://src/ui/OpeningTrainerScreen.tscn"))
 	endgame_card.pressed.connect(func(): _go_to("res://src/ui/EndgameTrainerScreen.tscn"))
+	puzzle_card.pressed.connect(func(): _go_to("res://src/ui/PuzzleTrainerScreen.tscn"))
 	quit_button.pressed.connect(func(): get_tree().quit())
 
 func _style_header() -> void:

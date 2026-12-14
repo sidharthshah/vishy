@@ -69,6 +69,17 @@ func _test_endgame_trainer() -> void:
 		_press(current_scene.get_node("BackButton"))
 		_defer_check(func():
 			_check("EndgameTrainerScreen's Back button returns to MainMenu", current_scene.name == "MainMenu", "got %s" % current_scene.name)
+			_test_puzzle_trainer()
+		)
+	)
+
+func _test_puzzle_trainer() -> void:
+	_press(current_scene.get_node("%PuzzleCard"))
+	_defer_check(func():
+		_check("PuzzleCard navigates to PuzzleTrainerScreen", current_scene.name == "PuzzleTrainerScreen", "got %s" % current_scene.name)
+		_press(current_scene.get_node("BackButton"))
+		_defer_check(func():
+			_check("PuzzleTrainerScreen's Back button returns to MainMenu", current_scene.name == "MainMenu", "got %s" % current_scene.name)
 			_finish()
 		)
 	)

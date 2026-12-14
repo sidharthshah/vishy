@@ -11,6 +11,7 @@ const SCENES := [
 	"res://src/ui/BoardVisionScreen.tscn",
 	"res://src/ui/OpeningTrainerScreen.tscn",
 	"res://src/ui/EndgameTrainerScreen.tscn",
+	"res://src/ui/PuzzleTrainerScreen.tscn",
 ]
 
 var scene_index := 0

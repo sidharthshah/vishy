@@ -5,10 +5,13 @@ product spec and `README.md` for user-facing setup/usage.
 
 ## Status
 
-**Phases 1–3 complete, plus menu navigation:** core chess rules engine,
-interactive board UI, a live Stockfish analysis pipeline, the three
-Module-1/2/3 curriculum trainers, and a real main menu wiring all of it
-together.
+**Phases 1–3 complete, plus menu navigation and a Chess Puzzle mode:** core
+chess rules engine, interactive board UI, a live Stockfish analysis
+pipeline, the three Module-1/2/3 curriculum trainers, a forced-mate puzzle
+trainer (not in the PRD's phase list — added as its own mode, distinct from
+the PRD's Phase 4 "mistake-to-puzzle" pipeline, which requires a full
+sparring/game-analyzer pipeline that doesn't exist yet), and a real main
+menu wiring all of it together.
 
 Not yet implemented: post-game analyzer/SRS, LLM coach bridge (Phases 4–5 of
 the PRD).
@@ -52,6 +55,7 @@ the PRD).
 - `BoardVisionDrill.gd` — coordinate/color flash prompts with a reaction-time/accuracy heatmap, a threat scanner (hanging pieces, pins, available checks — all derived from `MoveValidator`, not reimplemented), and a FEN/notation-sequence checker.
 - `OpeningTrainer.gd` — loads `assets/data/openings.json`; Guided Mode auto-plays a book line with per-move key-idea commentary, Test Mode asks the student for their side's moves and hints (without revealing) on a miss.
 - `EndgameTrainer.gd` — loads `assets/data/endgames.json`; verifies each student move against Stockfish at depth 20+, using `MoveValidator`'s own checkmate/stalemate detection (not the engine) for terminal positions, since Stockfish reports no score line for those.
+- `PuzzleTrainer.gd` — loads `assets/data/puzzles.json`; same solve-and-auto-reply pattern as `OpeningTrainer`'s Test Mode (the student's moves are checked against a fixed solution line, forced opponent replies auto-play), but every puzzle's solution is a complete forced-mate sequence rather than book theory, so correctness is just "did you reach checkmate."
 
 ### Screens (`src/ui/`)
 
@@ -61,6 +65,7 @@ the PRD).
 - `BoardVisionScreen.tscn` — Coordinate Flash and Color/Rank Flash drills, with live accuracy/reaction-time stats.
 - `OpeningTrainerScreen.tscn` — pick a book line; Guided Mode steps through it with commentary, Test Mode asks you to supply your side's moves from memory.
 - `EndgameTrainerScreen.tscn` — pick an endgame scenario; each move you make is checked against Stockfish depth 20+ for whether it's still winning/drawing.
+- `PuzzleTrainerScreen.tscn` — pick a puzzle, find the forced-mate sequence; wrong guesses are rejected without revealing the answer, "Next Puzzle" unlocks once you deliver checkmate.
 
 Every screen has a "< Back to Menu" button that returns to `MainMenu.tscn` via
 `get_tree().change_scene_to_file()`.
@@ -261,6 +266,17 @@ calculated) to avoid introducing incorrect "known" chess facts:
   stalemates Black (`tests/test_curriculum.gd`).
 - `assets/data/endgames.json` outcomes (`win`/`draw`) were each confirmed via
   `go depth 20+` against Stockfish before being written down.
+- `assets/data/puzzles.json`'s 6 forced-mate puzzles were *discovered*, not
+  authored: a brute-force script (randomized king placement + a couple of
+  attacking pieces) fed thousands of candidate FENs to Stockfish at depth 20,
+  keeping only positions it confirmed as a clean mate-in-2/3 with a stable
+  PV at depth 24. The winning UCI move lists were then replayed through our
+  own `ChessBoardState`/`SanNotation` (`tools/convert_puzzles.gd`) to get
+  the SAN stored in the JSON — so the puzzle solutions are verified against
+  *our* rules engine, not just copied from Stockfish's own notation. Don't
+  hand-author puzzle solutions by eyeballing a position; past mistakes in
+  this project (see the git history around mate-in-2 test fixtures) came
+  from trusting chess intuition over engine verification.
 
 ## Screenshots
 
