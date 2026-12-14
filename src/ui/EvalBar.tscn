@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/EvalBar.gd" id="1"]
+
+[node name="EvalBar" type="Control"]
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 3
+script = ExtResource("1")

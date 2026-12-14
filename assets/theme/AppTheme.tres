@@ -1,0 +1,7 @@
+[gd_resource type="Theme" load_steps=1 format=3]
+
+[resource]
+default_font_size = 20
+Button/font_sizes/font_size = 20
+Label/font_sizes/font_size = 20
+OptionButton/font_sizes/font_size = 20

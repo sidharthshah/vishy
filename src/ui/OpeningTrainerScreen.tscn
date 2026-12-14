@@ -1,0 +1,78 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://src/ui/BoardView.tscn" id="1"]
+[ext_resource type="Script" path="res://src/ui/OpeningTrainerScreen.gd" id="2"]
+
+[node name="OpeningTrainerScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2")
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 1
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 190.0
+offset_bottom = 48.0
+text = "< Back to Menu"
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+offset_left = 210.0
+offset_top = 12.0
+offset_right = 960.0
+offset_bottom = 48.0
+theme_override_constants/separation = 10
+
+[node name="OpeningPicker" type="OptionButton" parent="TopBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(320, 36)
+
+[node name="ModeToggle" type="OptionButton" parent="TopBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 36)
+
+[node name="RestartButton" type="Button" parent="TopBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+text = "Restart Line"
+
+[node name="NextMoveButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -190.0
+offset_top = -52.0
+offset_right = -12.0
+offset_bottom = -12.0
+text = "Play Next Move"
+
+[node name="InfoLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 60.0
+offset_right = -12.0
+offset_bottom = 134.0
+autowrap_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+text = "Pick an opening to begin."
+
+[node name="BoardView" parent="." instance=ExtResource("1")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 140.0
+offset_bottom = -64.0
+grow_horizontal = 2
+grow_vertical = 2

@@ -1,0 +1,234 @@
+extends SceneTree
+
+## Headless test runner for Phase 3 curriculum modules (BoardVisionDrill,
+## OpeningTrainer, EndgameTrainer). Invoke with:
+##   Godot --headless --script res://tests/test_curriculum.gd
+## Exits 0 on success, 1 on any failure.
+##
+## EndgameTrainer verification is async (Stockfish round-trip), so this
+## script drives a staged _process() loop the same way test_uci_worker.gd
+## and smoke_mainmenu.gd do.
+
+const STOCKFISH_PATH := "/opt/homebrew/bin/stockfish"
+
+var failures := 0
+var passed := 0
+
+# --- Async endgame-trainer stage machine ---
+var worker: UciWorker
+var trainer: EndgameTrainer
+var endgame_stage := 0
+var frames_elapsed := 0
+const MAX_FRAMES := 3000
+var blunder_result: Dictionary = {}
+var safe_result: Dictionary = {}
+
+func _check(label: String, condition: bool, detail: String = "") -> void:
+	if condition:
+		passed += 1
+		print("PASS: %s" % label)
+	else:
+		failures += 1
+		print("FAIL: %s %s" % [label, detail])
+
+func _initialize() -> void:
+	_test_board_vision_coordinate_and_color()
+	_test_board_vision_hanging_pieces()
+	_test_board_vision_pins()
+	_test_board_vision_checks_available()
+	_test_board_vision_notation_sequence()
+	_test_opening_trainer_guided_and_test_mode()
+	_test_opening_trainer_dataset_is_legal()
+	_test_endgame_dataset_loads_and_is_legal()
+
+	# Kick off the async engine-dependent endgame classification tests.
+	worker = UciWorker.new()
+	root.add_child(worker)
+	trainer = EndgameTrainer.new()
+	root.add_child(trainer)
+	trainer.attach_worker(worker)
+	worker.uci_ready.connect(func(): endgame_stage = 1)
+
+	var started := worker.start(STOCKFISH_PATH)
+	_check("Endgame verification engine spawned", started)
+	if not started:
+		_finish()
+
+## --- BoardVisionDrill ---
+
+func _test_board_vision_coordinate_and_color() -> void:
+	var drill := BoardVisionDrill.new()
+
+	var prompt := drill.generate_coordinate_prompt()
+	_check("Coordinate prompt has a valid target square", prompt["target_square"] >= 0 and prompt["target_square"] < 64)
+	var ok := drill.answer_coordinate_prompt(prompt, prompt["target_square"], 1.2)
+	_check("Correct coordinate answer recognized", ok)
+	var wrong := drill.answer_coordinate_prompt(prompt, (prompt["target_square"] + 1) % 64, 0.8)
+	_check("Incorrect coordinate answer recognized", not wrong)
+	_check("Reaction times recorded", drill.reaction_times.size() == 2)
+	_check("Average reaction time computed", abs(drill.average_reaction_time() - 1.0) < 0.001)
+
+	_check("a1 is a dark square", BoardVisionDrill.is_dark_square(ChessBoardState.name_to_square("a1")))
+	_check("h1 is a light square", not BoardVisionDrill.is_dark_square(ChessBoardState.name_to_square("h1")))
+
+	var color_prompt := drill.generate_color_rank_prompt()
+	_check("Color/rank prompt has valid rank", color_prompt["rank"] >= 0 and color_prompt["rank"] < 8)
+
+func _test_board_vision_hanging_pieces() -> void:
+	# White queen on d5 is attacked by Black's knight on f6 and defended by nothing.
+	var state := ChessBoardState.new()
+	state.load_fen("4k3/8/5n2/3Q4/8/8/8/4K3 w - - 0 1")
+	var hanging := BoardVisionDrill.find_hanging_pieces(state, ChessBoardState.WHITE)
+	_check("Hanging queen on d5 detected", hanging.has(ChessBoardState.name_to_square("d5")), "got %s" % [hanging])
+
+	# Defended version: a white rook now guards d5.
+	var state2 := ChessBoardState.new()
+	state2.load_fen("4k3/8/5n2/3Q4/8/8/3R4/4K3 w - - 0 1")
+	var hanging2 := BoardVisionDrill.find_hanging_pieces(state2, ChessBoardState.WHITE)
+	_check("Defended queen on d5 not flagged as hanging", not hanging2.has(ChessBoardState.name_to_square("d5")))
+
+func _test_board_vision_pins() -> void:
+	# White bishop on c4 pins Black's knight on e6 to the king on g8 (c4-e6-g8 diagonal).
+	var state := ChessBoardState.new()
+	state.load_fen("6k1/8/4n3/8/2B5/8/8/4K3 b - - 0 1")
+	var pinned := BoardVisionDrill.find_pinned_pieces(state, ChessBoardState.BLACK)
+	_check("Knight pinned on e6 detected", pinned.has(ChessBoardState.name_to_square("e6")), "got %s" % [pinned])
+
+func _test_board_vision_checks_available() -> void:
+	# White queen on h4 can check the king on e8 via Qe4+ (down the e-file).
+	var state := ChessBoardState.new()
+	state.load_fen("4k3/8/8/8/7Q/8/8/4K3 w - - 0 1")
+	var checks := BoardVisionDrill.find_available_checks(state, ChessBoardState.WHITE)
+	_check("At least one check found for White", not checks.is_empty())
+	var found_e4_check := false
+	for m in checks:
+		if m["to"] == ChessBoardState.name_to_square("e4"):
+			found_e4_check = true
+	_check("Qe4+ identified among available checks", found_e4_check)
+
+func _test_board_vision_notation_sequence() -> void:
+	var fen := ChessBoardState.START_FEN
+	var book := ["e4", "e5", "Nf3"]
+	var correct := BoardVisionDrill.check_notation_sequence(fen, book, ["e4", "e5", "Nf3"])
+	_check("Correct notation sequence accepted", correct["correct"])
+
+	var wrong := BoardVisionDrill.check_notation_sequence(fen, book, ["e4", "e5", "Nc3"])
+	_check("Incorrect notation sequence rejected at the right ply", not wrong["correct"] and wrong["first_wrong_index"] == 2)
+
+	var incomplete := BoardVisionDrill.check_notation_sequence(fen, book, ["e4"])
+	_check("Incomplete notation sequence rejected", not incomplete["correct"] and incomplete["first_wrong_index"] == 1)
+
+## --- OpeningTrainer ---
+
+func _test_opening_trainer_guided_and_test_mode() -> void:
+	var trainer_o := OpeningTrainer.new()
+	var italian := {
+		"name": "Test Italian",
+		"perspective": "White",
+		"moves": ["e4", "e5", "Nf3", "Nc6", "Bc4"],
+		"key_ideas": ["Control the center."],
+	}
+	trainer_o.start_opening(italian)
+
+	# Guided mode: play through the whole line.
+	var guided_moves: Array = []
+	while not trainer_o.is_finished():
+		var step := trainer_o.guided_play_next()
+		_check("Guided step resolved to a real move", not step.get("move", {}).is_empty())
+		guided_moves.append(step["san"])
+	_check("Guided mode played the full book line", guided_moves == italian["moves"], "got %s" % [guided_moves])
+	_check("Guided mode reaches the expected final FEN",
+		trainer_o.state.to_fen().begins_with("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R"))
+
+	# Test mode: wrong guess should hint without advancing; correct guess should
+	# advance and auto-play Black's reply.
+	var trainer_t := OpeningTrainer.new()
+	trainer_t.start_opening(italian)
+
+	var wrong := trainer_t.test_attempt("d4")
+	_check("Wrong test-mode guess rejected with a hint", not wrong["correct"] and wrong.has("hint"))
+	_check("Wrong guess does not advance the line", trainer_t.move_index == 0)
+
+	var right := trainer_t.test_attempt("e4")
+	_check("Correct test-mode guess accepted", right["correct"])
+	_check("Correct guess auto-plays Black's reply", trainer_t.move_index == 2, "move_index=%d" % trainer_t.move_index)
+
+	trainer_t.test_attempt("Nf3")
+	trainer_t.test_attempt("Bc4")
+	_check("Test mode finishes after the full line", trainer_t.is_finished())
+
+func _test_opening_trainer_dataset_is_legal() -> void:
+	var trainer_o := OpeningTrainer.new()
+	var loaded := trainer_o.load_openings("res://assets/data/openings.json")
+	_check("openings.json loads", loaded)
+	_check("openings.json has entries", trainer_o.openings.size() > 0)
+
+	for opening in trainer_o.openings:
+		var t := OpeningTrainer.new()
+		t.start_opening(opening)
+		var ok := true
+		while not t.is_finished():
+			var step: Dictionary = t.guided_play_next()
+			if step.get("move", {}).is_empty():
+				ok = false
+				break
+		_check("Opening '%s' book line is fully legal" % opening.get("name", "?"), ok)
+
+## --- EndgameTrainer (sync dataset check; async classification below) ---
+
+func _test_endgame_dataset_loads_and_is_legal() -> void:
+	var t := EndgameTrainer.new()
+	var loaded := t.load_endgames("res://assets/data/endgames.json")
+	_check("endgames.json loads", loaded)
+	_check("endgames.json has entries", t.scenarios.size() > 0)
+
+	for scenario in t.scenarios:
+		var state := ChessBoardState.new()
+		state.load_fen(scenario["fen"])
+		var round_trip_ok: bool = state.to_fen().split(" ")[0] == scenario["fen"].split(" ")[0]
+		_check("Endgame '%s' FEN parses sanely" % scenario.get("name", "?"), round_trip_ok)
+
+## --- Async engine-verified EndgameTrainer classification ---
+
+func _process(_delta: float) -> bool:
+	frames_elapsed += 1
+	if frames_elapsed > MAX_FRAMES and endgame_stage < 10:
+		_check("Endgame classification stages completed before timeout", false, "(stuck at stage %d)" % endgame_stage)
+		_finish()
+		return true
+
+	match endgame_stage:
+		1:
+			# Stalemate blunder: White Kg6, Qg1, Black Kh8; Kh6?? stalemates Black.
+			trainer.start_scenario({"fen": "7k/8/6K1/8/8/8/8/6Q1 w - - 0 1", "perspective": "White", "outcome": "win"})
+			trainer.move_evaluated.connect(_on_blunder_evaluated, CONNECT_ONE_SHOT)
+			trainer.attempt_move("Kh6")
+			if endgame_stage == 1:  # attempt_move resolves synchronously for terminal positions
+				endgame_stage = 2
+		3:
+			# Safe move from the same starting position should stay clearly winning.
+			trainer.start_scenario({"fen": "7k/8/6K1/8/8/8/8/6Q1 w - - 0 1", "perspective": "White", "outcome": "win"})
+			trainer.move_evaluated.connect(_on_safe_evaluated, CONNECT_ONE_SHOT)
+			trainer.attempt_move("Kf7")
+			endgame_stage = 4
+		5:
+			_check("Stalemate blunder correctly flagged as off-track", blunder_result.get("still_on_track") == false, "got %s" % [blunder_result])
+			_check("Safe move correctly flagged as still on-track", safe_result.get("still_on_track") == true, "got %s" % [safe_result])
+			_finish()
+			return true
+
+	return false
+
+func _on_blunder_evaluated(result: Dictionary) -> void:
+	blunder_result = result
+	endgame_stage = 3
+
+func _on_safe_evaluated(result: Dictionary) -> void:
+	safe_result = result
+	endgame_stage = 5
+
+func _finish() -> void:
+	if worker != null:
+		worker.shutdown()
+	print("\n--- Results: %d passed, %d failed ---" % [passed, failures])
+	quit(1 if failures > 0 else 0)

@@ -1,0 +1,74 @@
+[
+  {
+    "category": "King and Pawn vs King",
+    "name": "Basic Opposition",
+    "fen": "8/8/4k3/8/4K3/4P3/8/8 w - - 0 1",
+    "perspective": "White",
+    "outcome": "draw",
+    "key_principles": [
+      "Take the opposition: the side NOT to move when kings face off with one square between them has the advantage.",
+      "Here White is to move and must step aside, letting Black hold the opposition and draw.",
+      "Flip the side to move in this same position and White wins by advancing the king first."
+    ]
+  },
+  {
+    "category": "Lucena & Philidor Rook Endgames",
+    "name": "Lucena Position (Building a Bridge)",
+    "fen": "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "The 'building a bridge' technique: White's rook shields the king from checks so the pawn can queen.",
+      "The defending rook alone cannot stop both the king's advance and the pawn's promotion.",
+      "This is one of the most important rook endgame techniques to memorize."
+    ]
+  },
+  {
+    "category": "Lucena & Philidor Rook Endgames",
+    "name": "Philidor Position (Third-Rank Defense)",
+    "fen": "4k3/8/4K3/8/8/8/r7/4R3 b - - 0 1",
+    "perspective": "Black",
+    "outcome": "draw",
+    "key_principles": [
+      "The defending rook holds the third rank to stop the enemy king from advancing.",
+      "Only when the pawn pushes to the sixth rank does the defender switch to checking from behind.",
+      "This defense draws against a rook and pawn one rank from promotion."
+    ]
+  },
+  {
+    "category": "Basic Mates",
+    "name": "King and Queen vs King",
+    "fen": "7k/8/5K2/8/8/8/8/3Q4 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Box the enemy king with the queen a knight's-move away to avoid stalemate.",
+      "Bring your own king up to support the final mating square.",
+      "Never give stalemate by removing all the defending king's squares before it is actually in check."
+    ]
+  },
+  {
+    "category": "Basic Mates",
+    "name": "King and Rook vs King",
+    "fen": "7k/8/5K2/8/8/8/8/3R4 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Use the rook to confine the enemy king to an ever-shrinking box.",
+      "Bring your king up in opposition before delivering the final check.",
+      "Checkmate happens on the edge of the board, rook cutting off the rank or file, king controlling the escape squares."
+    ]
+  },
+  {
+    "category": "Minor Piece Endgames",
+    "name": "Wrong Bishop and Rook Pawn",
+    "fen": "k7/P7/1K6/8/8/8/8/2B5 w - - 0 1",
+    "perspective": "White",
+    "outcome": "draw",
+    "key_principles": [
+      "A bishop that does not control the pawn's promotion square cannot force the defending king out of the corner.",
+      "If the defending king reaches the corner square (or the one next to it) in time, the position is a fortress draw.",
+      "Always check the color of your bishop against the promotion square before counting on a win in these endings."
+    ]
+  }
+]
