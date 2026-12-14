@@ -44,6 +44,10 @@ var moves_enabled: bool = true
 
 var board_is_white_at_bottom: bool = true
 var coordinate_mode: int = CoordinateMode.ON
+var show_side_bars: bool = false
+
+const SIDE_BAR_HEIGHT := 5.0
+const SIDE_BAR_GAP := 4.0
 
 var square_size: float = 80.0
 var board_origin: Vector2 = Vector2.ZERO
@@ -79,7 +83,8 @@ func _ready() -> void:
 	queue_redraw()
 
 func _recompute_layout() -> void:
-	var board_px: float = min(size.x, size.y)
+	var v_reserve := (SIDE_BAR_HEIGHT + SIDE_BAR_GAP) * 2.0 if show_side_bars else 0.0
+	var board_px: float = maxf(0.0, minf(size.x, size.y - v_reserve))
 	square_size = board_px / 8.0
 	board_origin = Vector2((size.x - board_px) / 2.0, (size.y - board_px) / 2.0)
 
@@ -135,6 +140,11 @@ func flip_board() -> void:
 
 func set_coordinate_mode(mode: int) -> void:
 	coordinate_mode = mode
+	queue_redraw()
+
+func set_show_side_bars(enabled: bool) -> void:
+	show_side_bars = enabled
+	_recompute_layout()
 	queue_redraw()
 
 func load_position(fen: String) -> void:
@@ -270,12 +280,29 @@ func _commit_move(move: Dictionary) -> void:
 func _draw() -> void:
 	if square_size <= 0:
 		return
+	_draw_side_bars()
 	_draw_squares()
 	_draw_coordinates()
 	_draw_highlights()
 	_draw_pieces()
 	_draw_drag_ghost()
 	_draw_coach_overlays()
+
+func _draw_side_bars() -> void:
+	if not show_side_bars:
+		return
+	var board_px := square_size * 8.0
+	var top_rect := Rect2(board_origin.x, board_origin.y - SIDE_BAR_GAP - SIDE_BAR_HEIGHT, board_px, SIDE_BAR_HEIGHT)
+	var bottom_rect := Rect2(board_origin.x, board_origin.y + board_px + SIDE_BAR_GAP, board_px, SIDE_BAR_HEIGHT)
+	var white_rect := bottom_rect if board_is_white_at_bottom else top_rect
+	var black_rect := top_rect if board_is_white_at_bottom else bottom_rect
+
+	# White's side: crisp ivory bar
+	draw_rect(white_rect, Palette.TEXT_PRIMARY, true)
+
+	# Black's side: deep charcoal fill with a subtle outline so it reads clearly on dark BG
+	draw_rect(black_rect, Color(0.06, 0.08, 0.06, 1.0), true)
+	draw_rect(black_rect, Palette.with_alpha(Palette.TEXT_MUTED, 0.45), false, 1.0)
 
 func _draw_squares() -> void:
 	for screen_rank in range(8):

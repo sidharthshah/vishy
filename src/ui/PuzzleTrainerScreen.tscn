@@ -20,13 +20,51 @@ offset_right = 190.0
 offset_bottom = 48.0
 text = "< Back to Menu"
 
+[node name="HistoryButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 202.0
+offset_top = 12.0
+offset_right = 310.0
+offset_bottom = 48.0
+text = "History"
+
+[node name="PerspectivePill" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -98.0
+offset_top = 14.0
+offset_right = 98.0
+offset_bottom = 46.0
+grow_horizontal = 2
+
+[node name="Row" type="HBoxContainer" parent="PerspectivePill"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PerspectiveIcon" type="TextureRect" parent="PerspectivePill/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PerspectiveLabel" type="Label" parent="PerspectivePill/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "WHITE TO MOVE"
+
 [node name="BoardControls" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -370.0
+offset_left = -380.0
 offset_top = 12.0
 offset_right = -12.0
 offset_bottom = 48.0
@@ -41,59 +79,100 @@ text = "Flip Board"
 [node name="CoordToggle" type="OptionButton" parent="BoardControls"]
 layout_mode = 2
 custom_minimum_size = Vector2(220, 36)
+clip_text = true
 
-[node name="TopBar" type="HBoxContainer" parent="."]
+[node name="ActiveControls" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 offset_left = 12.0
-offset_top = 56.0
-offset_right = 820.0
-offset_bottom = 92.0
+offset_top = 58.0
+offset_right = 380.0
+offset_bottom = 94.0
 theme_override_constants/separation = 10
 
-[node name="PuzzlePicker" type="OptionButton" parent="TopBar"]
+[node name="EndSessionButton" type="Button" parent="ActiveControls"]
+unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(260, 36)
+custom_minimum_size = Vector2(124, 36)
+text = "End Session"
 
-[node name="RestartButton" type="Button" parent="TopBar"]
+[node name="SetupButton" type="Button" parent="ActiveControls"]
+unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(150, 36)
-text = "Restart Puzzle"
+custom_minimum_size = Vector2(104, 36)
+text = "Settings"
 
-[node name="NextButton" type="Button" parent="TopBar"]
+[node name="SkipButton" type="Button" parent="ActiveControls"]
+unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(140, 36)
-text = "Next Puzzle"
+custom_minimum_size = Vector2(88, 36)
+text = "Skip"
+
+[node name="TimerPill" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -168.0
+offset_top = 58.0
+offset_right = -12.0
+offset_bottom = 94.0
+grow_horizontal = 0
+
+[node name="TimerLabel" type="Label" parent="TimerPill"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "03:00"
 
 [node name="InfoLabel" type="Label" parent="."]
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 12.0
-offset_top = 104.0
-offset_right = -12.0
-offset_bottom = 150.0
-autowrap_mode = 2
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 56.0
+offset_right = 320.0
+offset_bottom = 94.0
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 18
-text = "Pick a puzzle to begin."
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 20
+text = ""
 
 [node name="FeedbackLabel" type="Label" parent="."]
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 12.0
-offset_top = 156.0
-offset_right = -12.0
-offset_bottom = 184.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -360.0
+offset_top = 96.0
+offset_right = 360.0
+offset_bottom = 122.0
 horizontal_alignment = 1
 text = ""
+
+[node name="StatsLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -38.0
+offset_right = -12.0
+offset_bottom = -8.0
+horizontal_alignment = 1
+modulate = Color(0.7, 0.7, 0.7, 1)
+text = "Solved: 0   Streak: 0   Accuracy: --   Best: --"
 
 [node name="BoardView" parent="." instance=ExtResource("1")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 190.0
-offset_bottom = -44.0
+offset_top = 128.0
+offset_bottom = -42.0
 grow_horizontal = 2
 grow_vertical = 2

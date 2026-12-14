@@ -10,10 +10,14 @@ var correct_heatmap: Array = []   # 64 ints, indexed by target square
 var reaction_times: Array = []    # seconds, one per answered prompt
 
 func _init() -> void:
+	reset()
+
+func reset() -> void:
 	attempts_heatmap.resize(64)
 	attempts_heatmap.fill(0)
 	correct_heatmap.resize(64)
 	correct_heatmap.fill(0)
+	reaction_times.clear()
 
 ## --- Coordinate & Color Flash Drill ---
 
@@ -68,13 +72,47 @@ func average_reaction_time() -> float:
 		total += t
 	return total / reaction_times.size()
 
-func overall_accuracy() -> float:
-	var total_attempts := 0
-	var total_correct := 0
+func total_attempts() -> int:
+	var total := 0
 	for sq in range(64):
-		total_attempts += attempts_heatmap[sq]
-		total_correct += correct_heatmap[sq]
-	return 0.0 if total_attempts == 0 else float(total_correct) / total_attempts
+		total += attempts_heatmap[sq]
+	return total
+
+func total_correct() -> int:
+	var total := 0
+	for sq in range(64):
+		total += correct_heatmap[sq]
+	return total
+
+func overall_accuracy() -> float:
+	var attempts := total_attempts()
+	return 0.0 if attempts == 0 else float(total_correct()) / attempts
+
+func build_session_summary(
+	mode_name: String,
+	duration_limit_sec: int,
+	elapsed_sec: float,
+	perspective: String = "white",
+	coords_enabled: bool = false
+) -> Dictionary:
+	var attempts := total_attempts()
+	var correct := total_correct()
+	var safe_elapsed := maxf(elapsed_sec, 0.1)
+	var cpm := (float(correct) / safe_elapsed) * 60.0 if attempts > 0 else 0.0
+	return {
+		"timestamp": int(Time.get_unix_time_from_system()),
+		"date_iso": Time.get_datetime_string_from_system(false, true),
+		"mode": mode_name,
+		"duration_limit_sec": duration_limit_sec,
+		"elapsed_sec": snappedf(elapsed_sec, 0.1),
+		"attempts": attempts,
+		"correct": correct,
+		"accuracy": snappedf(overall_accuracy() * 100.0, 0.1),
+		"avg_reaction_sec": snappedf(average_reaction_time(), 0.01),
+		"correct_per_min": snappedf(cpm, 0.1),
+		"perspective": perspective,
+		"coords_enabled": coords_enabled,
+	}
 
 ## --- Threat & Hanging-Piece Scanner ---
 

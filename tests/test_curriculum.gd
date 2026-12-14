@@ -33,6 +33,7 @@ func _check(label: String, condition: bool, detail: String = "") -> void:
 
 func _initialize() -> void:
 	_test_board_vision_coordinate_and_color()
+	_test_board_vision_metrics_store()
 	_test_board_vision_hanging_pieces()
 	_test_board_vision_pins()
 	_test_board_vision_checks_available()
@@ -40,6 +41,7 @@ func _initialize() -> void:
 	_test_opening_trainer_guided_and_test_mode()
 	_test_opening_trainer_dataset_is_legal()
 	_test_puzzle_trainer_solve_flow()
+	_test_puzzle_sampling_and_metrics()
 	_test_puzzle_dataset_is_legal_and_mates()
 	_test_endgame_dataset_loads_and_is_legal()
 
@@ -75,6 +77,76 @@ func _test_board_vision_coordinate_and_color() -> void:
 
 	var color_prompt := drill.generate_color_rank_prompt()
 	_check("Color/rank prompt has valid rank", color_prompt["rank"] >= 0 and color_prompt["rank"] < 8)
+
+	var summary := drill.build_session_summary("coordinate", 60, 60.0, "white", false)
+	_check("Session summary tracks attempts and correct", summary["attempts"] == 2 and summary["correct"] == 1)
+	_check("Session summary computes accuracy %", abs(float(summary["accuracy"]) - 50.0) < 0.01)
+	drill.reset()
+	_check("Drill reset clears attempts and reaction times", drill.total_attempts() == 0 and drill.reaction_times.is_empty())
+
+func _test_board_vision_metrics_store() -> void:
+	var tmp_path := "/tmp/vishy_test_board_vision_metrics.json"
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(tmp_path)
+
+	var store := BoardVisionMetricsStore.new(tmp_path)
+	store.load_history()
+	_check("Empty metrics store starts with 0 sessions", store.sessions.is_empty())
+
+	var saved1 := store.record_session({
+		"timestamp": 1700000000,
+		"date_iso": "2026-12-14 14:00:00",
+		"mode": "coordinate",
+		"duration_limit_sec": 60,
+		"elapsed_sec": 60.0,
+		"attempts": 20,
+		"correct": 18,
+		"accuracy": 90.0,
+		"avg_reaction_sec": 1.2,
+		"correct_per_min": 18.0,
+		"perspective": "white",
+		"coords_enabled": false,
+	})
+	var saved2 := store.record_session({
+		"timestamp": 1700000100,
+		"date_iso": "2026-12-14 14:05:00",
+		"mode": "coordinate",
+		"duration_limit_sec": 60,
+		"elapsed_sec": 60.0,
+		"attempts": 25,
+		"correct": 24,
+		"accuracy": 96.0,
+		"avg_reaction_sec": 0.9,
+		"correct_per_min": 24.0,
+		"perspective": "black",
+		"coords_enabled": false,
+	})
+	var saved3 := store.record_session({
+		"timestamp": 1700000200,
+		"date_iso": "2026-12-14 14:10:00",
+		"mode": "color_rank",
+		"duration_limit_sec": 30,
+		"elapsed_sec": 30.0,
+		"attempts": 10,
+		"correct": 10,
+		"accuracy": 100.0,
+		"avg_reaction_sec": 1.0,
+		"correct_per_min": 20.0,
+		"perspective": "white",
+		"coords_enabled": false,
+	})
+	_check("Metrics store saves sessions to disk", saved1 and saved2 and saved3)
+
+	var reloaded := BoardVisionMetricsStore.new(tmp_path)
+	reloaded.load_history()
+	_check("Reloaded metrics store restores all 3 sessions", reloaded.sessions.size() == 3)
+	_check("Filtering by mode and duration works", reloaded.filter_sessions("coordinate", 60).size() == 2)
+	_check("Personal best computed for mode+duration", reloaded.personal_best_correct("coordinate", 60) == 24)
+	var agg := reloaded.aggregate_stats("coordinate", 60)
+	_check("Aggregate stats compute avg accuracy", abs(float(agg["avg_accuracy"]) - 93.0) < 0.1)
+
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(tmp_path)
 
 func _test_board_vision_hanging_pieces() -> void:
 	# White queen on d5 is attacked by Black's knight on f6 and defended by nothing.
@@ -202,6 +274,61 @@ func _test_puzzle_trainer_solve_flow() -> void:
 	_check("Final mating move accepted", second["correct"])
 	_check("Puzzle reports solved", second.get("solved", false))
 	_check("Board is actually in checkmate", MoveValidator.is_checkmate(trainer_p.state))
+
+func _test_puzzle_sampling_and_metrics() -> void:
+	var trainer_p := PuzzleTrainer.new()
+	trainer_p.load_puzzles("res://assets/data/puzzles.json")
+	_check("Expanded puzzle pool has >= 40 puzzles", trainer_p.puzzles.size() >= 40, "got %d" % trainer_p.puzzles.size())
+	_check("Mate-in-1 filter returns puzzles", trainer_p.filter_puzzles(1).size() >= 10)
+	_check("Mate-in-2 filter returns puzzles", trainer_p.filter_puzzles(2).size() >= 10)
+	_check("Mate-in-3 filter returns puzzles", trainer_p.filter_puzzles(3).size() >= 10)
+
+	var q := trainer_p.sample_random_queue(2)
+	_check("Random queue matches Mate-in-2 pool size", q.size() == trainer_p.filter_puzzles(2).size())
+
+	# Verify Black-to-move puzzles solve cleanly through attempt_move()
+	var black_puzzle: Dictionary = {}
+	for p in trainer_p.puzzles:
+		if str(p.get("perspective", "")) == "Black" and PuzzleTrainer.puzzle_mate_in(p) >= 2:
+			black_puzzle = p
+			break
+	_check("Dataset includes Black-to-move multi-move puzzles", not black_puzzle.is_empty())
+	if not black_puzzle.is_empty():
+		trainer_p.start_puzzle(black_puzzle)
+		var moves: Array = black_puzzle["solution_moves"]
+		var last_res: Dictionary = {}
+		for i in range(0, moves.size(), 2):
+			last_res = trainer_p.attempt_move(moves[i])
+		_check("Black-to-move puzzle solves via attempt_move()", last_res.get("solved", false))
+
+	# Verify PuzzleMetricsStore persistence
+	var tmp_path := "/tmp/vishy_test_puzzle_metrics.json"
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(tmp_path)
+	var store := PuzzleMetricsStore.new(tmp_path)
+	store.load_history()
+	_check("Empty puzzle metrics store starts with 0 sessions", store.sessions.is_empty())
+	var ok := store.record_session({
+		"timestamp": 1700000000,
+		"date_iso": "2026-12-14 15:00:00",
+		"difficulty": "all",
+		"duration_limit_sec": 180,
+		"elapsed_sec": 180.0,
+		"solved": 9,
+		"attempts": 10,
+		"clean_solves": 8,
+		"accuracy": 80.0,
+		"avg_solve_sec": 18.0,
+		"best_streak": 5,
+		"correct_per_min": 3.0,
+	})
+	_check("Puzzle metrics store saves session", ok)
+	var reloaded := PuzzleMetricsStore.new(tmp_path)
+	reloaded.load_history()
+	_check("Reloaded puzzle metrics store restores session", reloaded.sessions.size() == 1)
+	_check("Puzzle personal best solved computed", reloaded.personal_best_solved("all", 180) == 9)
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(tmp_path)
 
 func _test_puzzle_dataset_is_legal_and_mates() -> void:
 	var t := PuzzleTrainer.new()

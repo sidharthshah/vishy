@@ -198,7 +198,7 @@ func _populate_dataset_counts() -> void:
 
 	var puzzles_count := _json_array_count("res://assets/data/puzzles.json")
 	if puzzles_count > 0:
-		puzzle_card.set_meta_text("%d forced mates · Mate in 2–3" % puzzles_count)
+		puzzle_card.set_meta_text("%d forced mates · Mate in 1–3" % puzzles_count)
 
 static func _json_array_count(path: String) -> int:
 	if not FileAccess.file_exists(path):

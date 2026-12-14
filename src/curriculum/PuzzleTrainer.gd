@@ -25,6 +25,28 @@ func load_puzzles(path: String = "res://assets/data/puzzles.json") -> bool:
 	puzzles = parsed
 	return true
 
+static func puzzle_mate_in(puzzle: Dictionary) -> int:
+	if puzzle.has("mate_in"):
+		return int(puzzle["mate_in"])
+	var moves: Array = puzzle.get("solution_moves", [])
+	return (moves.size() + 1) / 2
+
+func filter_puzzles(mate_in_filter: int = 0) -> Array:
+	if mate_in_filter <= 0:
+		return puzzles.duplicate()
+	var result: Array = []
+	for p in puzzles:
+		if puzzle_mate_in(p) == mate_in_filter:
+			result.append(p)
+	return result
+
+## Returns a freshly shuffled copy of puzzles matching `mate_in_filter`
+## (0 = all difficulties, 1/2/3 = Mate in 1/2/3).
+func sample_random_queue(mate_in_filter: int = 0) -> Array:
+	var pool := filter_puzzles(mate_in_filter)
+	pool.shuffle()
+	return pool
+
 func start_puzzle(puzzle: Dictionary) -> void:
 	current_puzzle = puzzle
 	move_index = 0
@@ -57,7 +79,7 @@ func _apply_solution_move_at_index(i: int) -> Dictionary:
 ## Auto-plays forced opponent replies until it's the student's turn or the puzzle ends.
 func advance_opponent_moves() -> Array:
 	var played: Array = []
-	while not is_finished() and _side_to_move_for_index(move_index) != perspective_color:
+	while not is_finished() and state.side_to_move != perspective_color:
 		played.append(_apply_solution_move_at_index(move_index))
 	return played
 
