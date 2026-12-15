@@ -1,4 +1,4 @@
-# AI Chess Coach
+# Vishy
 
 A local-first desktop chess coach built with Godot and Stockfish. Analyze
 positions live, drill your board vision, learn openings, and practice
