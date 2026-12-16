@@ -80,6 +80,33 @@ func guided_play_next() -> Dictionary:
 		"key_idea": _key_idea_for_index(idx) if is_perspective_move else "",
 	}
 
+## Steps back one ply in Guided Mode by replaying from the starting position.
+## Returns {"at_start": true} when returning to ply 0, or the previous ply's
+## step dictionary (matching guided_play_next) with "at_start": false.
+func guided_step_back() -> Dictionary:
+	if move_index <= 0 or current_opening.is_empty():
+		return {}
+	var target_index := move_index - 1
+	state = ChessBoardState.new()
+	state.load_fen(ChessBoardState.START_FEN)
+	move_index = 0
+	if target_index == 0:
+		return {"at_start": true}
+	var last_move: Dictionary = {}
+	for i in range(target_index):
+		last_move = _apply_book_move_at_index(i)
+	var idx := target_index - 1
+	var mover := _side_to_move_for_index(idx)
+	var san: String = current_opening["moves"][idx]
+	var is_perspective_move := mover == perspective_color
+	return {
+		"at_start": false,
+		"san": san,
+		"move": last_move,
+		"is_perspective_move": is_perspective_move,
+		"key_idea": _key_idea_for_index(idx) if is_perspective_move else "",
+	}
+
 ## --- Test Mode ---
 
 ## Auto-plays opponent moves until it's the student's turn or the line ends.

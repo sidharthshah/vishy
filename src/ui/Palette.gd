@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Palette
 
-## Single source of truth for the design tokens in the AI Chess Coach style
+## Single source of truth for the design tokens in the Vishy style
 ## guide (v1.0). Every screen/control should pull colors from here rather
 ## than hardcoding hex literals, so a future palette revision is a one-file
 ## change.

@@ -131,6 +131,24 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
+[node name="MoveNavRow" type="HBoxContainer" parent="Sidebar/SidebarBox" unique_id=1498301231]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PrevMoveButton" type="Button" parent="Sidebar/SidebarBox/MoveNavRow" unique_id=1498301232]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Prev"
+
+[node name="NextMoveButton" type="Button" parent="Sidebar/SidebarBox/MoveNavRow" unique_id=1498301233]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Next"
+
 [node name="ResetButton" type="Button" parent="Sidebar/SidebarBox" unique_id=902516509]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)

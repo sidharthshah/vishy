@@ -15,7 +15,9 @@ extends Control
 @onready var feedback_heading: Label = %FeedbackHeading
 @onready var principles_card: PanelContainer = %PrinciplesCard
 @onready var feedback_card: PanelContainer = %FeedbackCard
+@onready var prev_scenario_button: Button = %PrevScenarioButton
 @onready var scenario_picker: OptionButton = %ScenarioPicker
+@onready var next_scenario_button: Button = %NextScenarioButton
 @onready var restart_button: Button = %RestartButton
 @onready var info_label: Label = %InfoLabel
 @onready var feedback_label: Label = %FeedbackLabel
@@ -29,6 +31,8 @@ func _ready() -> void:
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
 	ScreenChrome.style_board_controls(flip_button, coord_toggle)
 	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.style_icon_button(prev_scenario_button, "prev", "Previous Scenario")
+	ScreenChrome.style_icon_button(next_scenario_button, "next", "Next Scenario")
 	ScreenChrome.set_button_icon(restart_button, "reset")
 	ScreenChrome.style_inset_card(principles_card)
 	ScreenChrome.style_inset_card(feedback_card)
@@ -44,6 +48,8 @@ func _ready() -> void:
 	feedback_label.add_theme_font_size_override("font_size", 13)
 
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
+	prev_scenario_button.pressed.connect(func(): _step_scenario(-1))
+	next_scenario_button.pressed.connect(func(): _step_scenario(1))
 	restart_button.pressed.connect(_start_selected_scenario)
 	board.move_made.connect(_on_board_move_made)
 	flip_button.pressed.connect(board.flip_board)
@@ -97,6 +103,24 @@ func _start_selected_scenario() -> void:
 	]
 	feedback_label.text = "Play a move on the board to check it with Stockfish."
 	feedback_label.modulate = Palette.TEXT_MUTED
+	_update_scenario_nav_buttons()
+
+func _step_scenario(delta: int) -> void:
+	var count := scenario_picker.item_count
+	if count == 0:
+		return
+	var current: int = scenario_picker.selected if scenario_picker.selected >= 0 else 0
+	var next_idx := clampi(current + delta, 0, count - 1)
+	if next_idx == current:
+		return
+	scenario_picker.select(next_idx)
+	_start_selected_scenario()
+
+func _update_scenario_nav_buttons() -> void:
+	var count := scenario_picker.item_count
+	var current: int = scenario_picker.selected if scenario_picker.selected >= 0 else 0
+	prev_scenario_button.disabled = count <= 1 or current <= 0
+	next_scenario_button.disabled = count <= 1 or current >= count - 1
 
 func _on_board_move_made(_move: Dictionary, san: String) -> void:
 	var accepted := trainer.attempt_move(san)

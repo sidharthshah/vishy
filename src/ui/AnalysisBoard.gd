@@ -21,11 +21,15 @@ const ANALYSIS_MOVETIME_MS := 1000
 @onready var eval_detail_label: Label = %EvalDetailLabel
 @onready var lines_heading: Label = %LinesHeading
 @onready var lines_list: VBoxContainer = %LinesList
+@onready var prev_move_button: Button = %PrevMoveButton
+@onready var next_move_button: Button = %NextMoveButton
 @onready var reset_button: Button = %ResetButton
 
 var worker: UciWorker
 var multipv_lines: Dictionary = {}  # multipv index -> info dict
 var line_rows: Array = []           # [{score: Label, moves: Label}]
+var history_fens: Array[String] = [ChessBoardState.START_FEN]
+var history_index: int = 0
 
 const MULTIPV_ARROW_COLORS := ["green", "blue", "blue"]
 
@@ -33,6 +37,8 @@ func _ready() -> void:
 	ScreenChrome.style_header_bar(header_bg, screen_title, back_button)
 	ScreenChrome.style_board_controls(flip_button, coord_toggle)
 	ScreenChrome.style_sidebar_panel(sidebar)
+	ScreenChrome.set_button_icon(prev_move_button, "prev")
+	ScreenChrome.set_button_icon(next_move_button, "next")
 	ScreenChrome.set_button_icon(reset_button, "reset")
 	ScreenChrome.style_inset_card(eval_card)
 	ScreenChrome.style_section_label(engine_heading)
@@ -50,9 +56,13 @@ func _ready() -> void:
 
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn"))
 	flip_button.pressed.connect(board.flip_board)
+	prev_move_button.pressed.connect(func(): _step_history(-1))
+	next_move_button.pressed.connect(func(): _step_history(1))
 	reset_button.pressed.connect(_on_reset_pressed)
+	_update_history_buttons()
 	BoardView.populate_coordinate_toggle(coord_toggle)
 	coord_toggle.item_selected.connect(func(idx): board.set_coordinate_mode(coord_toggle.get_item_id(idx)))
+	board.move_made.connect(_on_board_move_made)
 
 	var stockfish_path := StockfishLocator.find_path()
 	if stockfish_path == "":
@@ -71,8 +81,6 @@ func _ready() -> void:
 		eval_detail_label.text = "Failed to start Stockfish."
 		push_warning("Failed to start Stockfish at %s" % stockfish_path)
 		return
-
-	board.move_made.connect(_on_board_move_made)
 
 func _build_line_rows() -> void:
 	line_rows.clear()
@@ -105,8 +113,11 @@ func _build_line_rows() -> void:
 		line_rows.append({"score": badge, "moves": moves})
 
 func _on_reset_pressed() -> void:
+	history_fens = [ChessBoardState.START_FEN]
+	history_index = 0
 	board.load_position(ChessBoardState.START_FEN)
 	board.clear_coach_overlays()
+	_update_history_buttons()
 	_analyze_current_position()
 
 func _on_uci_ready() -> void:
@@ -114,7 +125,26 @@ func _on_uci_ready() -> void:
 	_analyze_current_position()
 
 func _on_board_move_made(_move: Dictionary, _san: String) -> void:
+	if history_index < history_fens.size() - 1:
+		history_fens = history_fens.slice(0, history_index + 1)
+	history_fens.append(board.state.to_fen())
+	history_index = history_fens.size() - 1
+	_update_history_buttons()
 	_analyze_current_position()
+
+func _step_history(delta: int) -> void:
+	var next_idx := clampi(history_index + delta, 0, history_fens.size() - 1)
+	if next_idx == history_index:
+		return
+	history_index = next_idx
+	board.load_position(history_fens[history_index])
+	board.clear_coach_overlays()
+	_update_history_buttons()
+	_analyze_current_position()
+
+func _update_history_buttons() -> void:
+	prev_move_button.disabled = history_index <= 0
+	next_move_button.disabled = history_index >= history_fens.size() - 1
 
 func _analyze_current_position() -> void:
 	if worker == null or not worker.is_running():

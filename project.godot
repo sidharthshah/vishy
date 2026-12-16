@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="AI Chess Coach"
+config/name="Vishy"
 run/main_scene="res://src/ui/MainMenu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://assets/icon.png"

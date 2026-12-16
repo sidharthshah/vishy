@@ -91,12 +91,27 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "ENDGAME SCENARIO"
 
-[node name="ScenarioPicker" type="OptionButton" parent="Sidebar/SidebarBox" unique_id=455541533]
+[node name="ScenarioNavRow" type="HBoxContainer" parent="Sidebar/SidebarBox" unique_id=1498301211]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PrevScenarioButton" type="Button" parent="Sidebar/SidebarBox/ScenarioNavRow" unique_id=1498301212]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 40)
+layout_mode = 2
+
+[node name="ScenarioPicker" type="OptionButton" parent="Sidebar/SidebarBox/ScenarioNavRow" unique_id=455541533]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+size_flags_horizontal = 3
 clip_text = true
 fit_to_longest_item = false
+
+[node name="NextScenarioButton" type="Button" parent="Sidebar/SidebarBox/ScenarioNavRow" unique_id=1498301213]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 40)
+layout_mode = 2
 
 [node name="PrinciplesHeading" type="Label" parent="Sidebar/SidebarBox" unique_id=2121226371]
 unique_name_in_owner = true

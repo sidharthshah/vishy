@@ -27,7 +27,19 @@ static var ICONS: Dictionary = {
 	"power": preload("res://assets/icons/power.svg"),
 	"volume_on": preload("res://assets/icons/volume_on.svg"),
 	"volume_off": preload("res://assets/icons/volume_off.svg"),
+	"prev": preload("res://assets/icons/prev.svg"),
+	"next": preload("res://assets/icons/next.svg"),
 }
+
+static func style_icon_button(btn: Button, icon_name: String, tooltip: String = "") -> void:
+	btn.text = ""
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if tooltip != "":
+		btn.tooltip_text = tooltip
+	set_button_icon(btn, icon_name)
+	btn.add_theme_constant_override("h_separation", 0)
 
 static func set_button_icon(btn: Button, icon_name: String, primary: bool = false) -> void:
 	if not ICONS.has(icon_name):

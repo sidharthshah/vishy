@@ -89,23 +89,64 @@ Track your pace and accuracy across sessions alongside a perspective-aware
 
 ## Requirements
 
-- [Godot 4.8](https://godotengine.org/download) (this guide assumes
-  `/Applications/Godot.app` on macOS — adjust the path below if installed
-  elsewhere).
-- [Stockfish](https://stockfishchess.org/) on your system (macOS:
-  `brew install stockfish`).
+- [Godot 4.8](https://godotengine.org/download) (Standard edition — available for macOS, Windows, and Linux).
+- [Stockfish](https://stockfishchess.org/download/) installed on your system `PATH` (or placed in `bin/`):
+  - **macOS:** `brew install stockfish`
+  - **Linux (Debian/Ubuntu):** `sudo apt install stockfish` (or via your distro's package manager)
+  - **Windows:** Download from [stockfishchess.org](https://stockfishchess.org/download/) and add the executable's folder to your `PATH` (or place it in `bin/`).
 
-## Running it
+*(Note: Board Vision Drills, Opening Trainer, and Chess Puzzles work fully offline even without Stockfish; Stockfish is used for the Live Analysis Board and Endgame Trainer verification.)*
 
-Open `project.godot` in the Godot editor and press Play, or run it directly
-from a terminal:
+## Importing & Running in Godot
+
+1. Clone this repository:
+   ```sh
+   git clone https://github.com/sidharthshah/vishy.git
+   cd vishy
+   ```
+2. Launch the **Godot Project Manager** and click **Import**.
+3. Browse to the cloned folder, select `project.godot`, and click **Import & Edit**.
+4. Let Godot finish its initial asset import (fonts, SVG icons/pieces, and ambient audio).
+5. Press **Play** (`F5`) in the Godot editor to start the app.
+
+### Running from the terminal (optional)
+
+If the `godot` executable is on your `PATH`, you can launch the project directly:
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --path .
+godot --path .
 ```
 
-It opens straight into the main menu — pick a mode to get started. Every
-screen has a "< Menu" button to return and try something else.
+*(If `godot` is not on your `PATH`, replace `godot` with the full path to your Godot 4.8 binary — for example `/Applications/Godot.app/Contents/MacOS/Godot` on macOS or `Godot_v4.8-stable_win64.exe` on Windows.)*
+
+It opens straight into the main menu — pick a mode to get started. Every screen has a **Menu** button in the top-left corner to return.
+
+## Exporting to Different Operating Systems
+
+### 1. Install Godot Export Templates (one-time setup)
+
+1. In the Godot editor, go to **Editor → Manage Export Templates…**.
+2. Under **Current Version (`4.8.stable`)**, click **Download and Install** to fetch the official export templates for all desktop platforms.
+3. *(Manual / offline alternative)* Download the matching `Godot_v4.8-stable_export_templates.tpz` archive from the [Godot downloads page](https://godotengine.org/download) and click **Install from File…** in the same dialog.
+
+### 2. Configure an Export Preset
+
+1. Open **Project → Export…**.
+2. Click **Add…** and select your target platform: **macOS**, **Windows Desktop**, or **Linux**.
+3. Choose an **Export Path** (e.g., `build/Vishy.dmg`, `build/Vishy.exe`, or `build/Vishy.x86_64`).
+4. Platform-specific tips:
+   - **macOS:** Under **Binary Format → Architecture**, choose `arm64` (Apple Silicon), `x86_64` (Intel), or `universal`. (`Rendering → Textures → VRAM Compression → Import ETC2 ASTC` is already enabled in `project.godot` for Apple Silicon / Universal builds.)
+   - **Windows:** Enable **Binary Format → Embed PCK** if you want a single standalone `.exe` instead of an `.exe` + `.pck` pair.
+   - **Linux:** Choose `x86_64` or `arm64`. On the target machine, ensure the exported binary is executable (`chmod +x <binary>`).
+
+### 3. Build the Export
+
+- In the **Export** dialog, click **Export Project…** (uncheck **Export With Debug** for a smaller release build).
+- Or export from the command line using a configured preset name:
+  ```sh
+  godot --headless --path . --export-release "<Preset Name>" "<output-path>"
+  ```
+- Remember that exported builds look for **Stockfish** on the target system's `PATH` (or bundled under `bin/`) for Live Analysis and Endgame verification.
 
 ## More
 
