@@ -1,14 +1,136 @@
 [
   {
     "category": "King and Pawn vs King",
-    "name": "Basic Opposition",
+    "name": "Basic Opposition (Draw)",
     "fen": "8/8/4k3/8/4K3/4P3/8/8 w - - 0 1",
     "perspective": "White",
     "outcome": "draw",
     "key_principles": [
-      "Take the opposition: the side NOT to move when kings face off with one square between them has the advantage.",
-      "Here White is to move and must step aside, letting Black hold the opposition and draw.",
-      "Flip the side to move in this same position and White wins by advancing the king first."
+      "Take the opposition: the side NOT to move when kings face off with one square between them holds the advantage.",
+      "Here White is to move and must step aside, letting Black keep the opposition and draw.",
+      "Notice how Black's king stays directly in front of the pawn and forces a stalemate at the end."
+    ],
+    "moves": ["Kd4", "Kd6", "e4", "Ke6", "e5", "Ke7", "Kd5", "Kd7", "e6+", "Ke7", "Ke5", "Ke8", "Kf6", "Kf8", "e7+", "Ke8", "Ke6"],
+    "move_notes": [
+      "White steps aside, unable to gain ground directly.",
+      "Black mirrors White's king, keeping direct opposition.",
+      "White pushes the pawn, hoping to gain space.",
+      "Black retreats directly in front of the pawn.",
+      "White advances again, trying to outflank.",
+      "Black stays on the e-file so it can take opposition on either side.",
+      "White tries to outflank on the d-file.",
+      "Black immediately takes direct opposition on d7.",
+      "White checks to force Black's king back.",
+      "Black stays in front of the pawn on e7.",
+      "White tries the other flank, but it's too late.",
+      "Black retreats to e8, ready to meet Kf6 with Kf8.",
+      "White steps to f6, threatening to escort the pawn.",
+      "Black takes opposition on f8!",
+      "White checks with the pawn.",
+      "Black steps in front of the pawn on e8.",
+      "Stalemate! Black successfully held the draw with opposition."
+    ]
+  },
+  {
+    "category": "King and Pawn vs King",
+    "name": "Key Squares & Spare Tempo (Win)",
+    "fen": "8/4k3/8/4K3/8/4P3/8/8 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Keep your king IN FRONT of your pawn so it can seize the key squares (d6, e6, f6).",
+      "Having a spare pawn move (e3-e4) lets you hand the move to your opponent and take opposition.",
+      "Once your king reaches the 6th rank in front of the pawn, promotion is forced."
+    ],
+    "moves": ["e4", "Kd7", "Kf6", "Ke8", "Ke6", "Kd8", "Kf7", "Kd7", "e5", "Kd8", "e6", "Kc7", "e7", "Kd7", "e8=Q+"],
+    "move_notes": [
+      "White uses the spare pawn tempo to seize direct opposition!",
+      "Black's king must give way to one side.",
+      "White outflanks to the 6th-rank key square f6.",
+      "Black tries to stay in front of the pawn.",
+      "White claims e6, dominating the promotion path.",
+      "Black is forced aside again.",
+      "White's king controls the e8 promotion square directly.",
+      "Black can no longer stop the pawn.",
+      "Now the pawn marches safely up the board.",
+      "Black tries to stay close.",
+      "Two squares to go!",
+      "Black runs out of waiting moves.",
+      "One square from promotion.",
+      "Black cannot stop e8=Q.",
+      "Promotion with check — decisive win!"
+    ]
+  },
+  {
+    "category": "King and Pawn vs King",
+    "name": "Rule of the Square",
+    "fen": "8/8/8/P7/8/8/6k1/4K3 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Draw an imaginary square from the pawn to its promotion square (a5-a8-d8-d5).",
+      "If the defending king cannot step inside that square on its turn, the pawn promotes unaided.",
+      "Here Black's king on g2 is outside the square, so White simply runs!"
+    ],
+    "moves": ["a6", "Kf3", "a7", "Ke4", "a8=Q+"],
+    "move_notes": [
+      "White pushes immediately — the new square is a6-a8-c8-c6.",
+      "Black races diagonally, still far outside the square.",
+      "One step from queening.",
+      "Too slow by two full tempos.",
+      "White promotes to a queen with check!"
+    ]
+  },
+  {
+    "category": "King and Pawn vs King",
+    "name": "Rook Pawn Corner Fortress (Draw)",
+    "fen": "8/7k/8/6K1/7P/8/8/8 w - - 0 1",
+    "perspective": "White",
+    "outcome": "draw",
+    "key_principles": [
+      "Rook pawns (a- and h-pawns) are the easiest to draw because the defending king cannot be outflanked off the edge of the board.",
+      "As long as Black's king reaches h8/g8 in front of the pawn, the position is a dead draw.",
+      "Black simply shuttles between h7 and h8 (or g8) and forces stalemate."
+    ],
+    "moves": ["h5", "Kg7", "h6+", "Kh7", "Kh5", "Kh8", "Kg6", "Kg8", "h7+", "Kh8", "Kh6"],
+    "move_notes": [
+      "White advances the h-pawn.",
+      "Black stays right in front of the pawn.",
+      "White checks, hoping to push Black out.",
+      "Black retreats calmly to h7.",
+      "White steps up to keep the pawn guarded.",
+      "Black tucks into the h8 corner.",
+      "White tries to seal Black in.",
+      "Black steps to g8 — still no outflanking square exists.",
+      "White pushes to the 7th rank.",
+      "Black returns to h8.",
+      "Stalemate! Rook pawns cannot win if the defending king reaches the corner."
+    ]
+  },
+  {
+    "category": "King and Pawn vs King",
+    "name": "Outside Passed Pawn Decoy",
+    "fen": "8/5pk1/6p1/8/P7/6P1/5PK1/8 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "An outside passed pawn acts as a magnet that drags the defending king far away from the remaining pawns.",
+      "Activate your king toward the center first, then push the decoy pawn to deflect Black's king.",
+      "Once Black's king leaves the kingside, your king invades and sweeps up the pawns."
+    ],
+    "moves": ["Kf3", "Kf6", "Ke4", "Ke6", "Kd4", "Kd6", "a5", "Kc6", "Ke5", "Kb5", "Kf6"],
+    "move_notes": [
+      "White centralizes the king immediately.",
+      "Black also activates toward the center.",
+      "White claims key central squares.",
+      "Black tries to keep White out.",
+      "White prepares to support the a-pawn or pivot kingside.",
+      "Black must stay near the a-file.",
+      "The decoy pushes forward, pulling Black's king away.",
+      "Black steps over to stop the a-pawn.",
+      "White pivots decisively toward Black's undefended kingside!",
+      "Black must capture the a-pawn.",
+      "White's king invades f6 and will win f7 and g6 easily."
     ]
   },
   {
@@ -18,21 +140,118 @@
     "perspective": "White",
     "outcome": "win",
     "key_principles": [
-      "The 'building a bridge' technique: White's rook shields the king from checks so the pawn can queen.",
-      "The defending rook alone cannot stop both the king's advance and the pawn's promotion.",
-      "This is one of the most important rook endgame techniques to memorize."
+      "First cut off the enemy king by one file with Rd1+.",
+      "Lift your rook to the 4th rank (Rd4) to 'build a bridge' that shields your king from rear checks.",
+      "March your king out of the pawn's way and interpose Rb4 to block the final check."
+    ],
+    "moves": ["Rd1+", "Ke7", "Rd4", "Ra1", "Kc7", "Rc1+", "Kb6", "Rb1+", "Kc6", "Rc1+", "Kb5", "Rb1+", "Rb4"],
+    "move_notes": [
+      "Cut off Black's king by one file so it cannot return to c7.",
+      "Black's king is pushed to the e-file.",
+      "Build the bridge on the 4th rank! This is the key move of the Lucena.",
+      "Black prepares to harass White's king with checks from behind.",
+      "White's king steps out so the b-pawn can promote.",
+      "Black begins checking from behind.",
+      "White's king marches down toward the bridge.",
+      "Black checks again on the b-file.",
+      "White zigzags down toward the 4th rank.",
+      "Black keeps checking.",
+      "One more step — now White is right next to the 4th-rank bridge.",
+      "Black gives one last check.",
+      "The bridge closes! Black's checks are over and b8=Q is unstoppable."
     ]
   },
   {
     "category": "Lucena & Philidor Rook Endgames",
     "name": "Philidor Position (Third-Rank Defense)",
-    "fen": "4k3/8/4K3/8/8/8/r7/4R3 b - - 0 1",
+    "fen": "4k3/8/8/4PK2/8/8/r7/1R6 b - - 0 1",
     "perspective": "Black",
     "outcome": "draw",
     "key_principles": [
-      "The defending rook holds the third rank to stop the enemy king from advancing.",
-      "Only when the pawn pushes to the sixth rank does the defender switch to checking from behind.",
-      "This defense draws against a rook and pawn one rank from promotion."
+      "Keep your defending rook on the 6th rank (your 3rd rank) to prevent the enemy king from advancing in front of the pawn.",
+      "Wait passively until the enemy pawn advances to the 6th rank.",
+      "The instant the pawn reaches e6, drop your rook to the 1st/2nd rank and check endlessly from behind."
+    ],
+    "moves": ["Ra6", "e6", "Ra2", "Kf6", "Rf2+", "Ke5", "Re2+", "Kd6", "Rd2+"],
+    "move_notes": [
+      "The golden move: Ra6 seals off the 6th rank so White's king cannot advance!",
+      "White pushes the pawn to e6 to clear the 6th rank for the king.",
+      "Now that the king has no shelter on e6, Black drops back to check from behind!",
+      "White's king steps up, threatening Rb8#.",
+      "Black begins rear checks!",
+      "White tries to approach the rook.",
+      "Another check from behind — White's king has no cover.",
+      "White retreats toward the pawn.",
+      "Perpetual checks from behind secure an easy theoretical draw."
+    ]
+  },
+  {
+    "category": "Rook Endgames",
+    "name": "Tarrasch Rule (Rook Behind Passed Pawn)",
+    "fen": "6k1/8/8/P7/8/8/7r/1R4K1 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Rooks belong BEHIND passed pawns — both your own and your opponent's.",
+      "A rook behind your passed pawn gains more scope with every step the pawn advances.",
+      "Once the rook supports from behind, bring your king forward to escort the promotion."
+    ],
+    "moves": ["Ra1", "Rh7", "a6", "Ra7", "Kf2", "Kf7", "Ke3", "Ke6", "Kd4", "Kd6"],
+    "move_notes": [
+      "White immediately places the rook behind the passed a-pawn.",
+      "Black rushes to blockade from the front.",
+      "The pawn advances while the rook's mobility grows.",
+      "Black's rook is tied down passively in front of the pawn.",
+      "Now White activates the king to support the decisive breakthrough.",
+      "Black's king tries to race back.",
+      "White's king marches toward the queenside.",
+      "Black keeps running toward the a-pawn.",
+      "White's king dominates the center and queenside.",
+      "White's active rook + king will outmaneuver Black's passive rook."
+    ]
+  },
+  {
+    "category": "Rook Endgames",
+    "name": "Cutting Off the Enemy King",
+    "fen": "8/5k2/8/4PK2/8/8/r7/1R6 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Before pushing your pawn, use your rook to cut off the defending king from the promotion square.",
+      "A king cut off on the back rank cannot help blockade the pawn.",
+      "Combined with an active king on the 6th rank, this leads smoothly into a winning Lucena setup."
+    ],
+    "moves": ["Rb7+", "Ke8", "Kf6", "Ra6+", "e6", "Ra8", "Rh7"],
+    "move_notes": [
+      "Rb7+ drives Black's king to the back rank and cuts it off along the 7th!",
+      "Black's king is forced to the 8th rank.",
+      "White's king steps into the dominant f6 square.",
+      "Black tries to check from the side.",
+      "White advances the pawn with checkmate threats on b8/h8.",
+      "Black scrambles to cover the back rank.",
+      "Threatening Rh8# and winning easily."
+    ]
+  },
+  {
+    "category": "Rook Endgames",
+    "name": "Vancura Defense (Rook vs a-Pawn)",
+    "fen": "R7/1K6/P4k2/8/8/5r2/8/8 b - - 0 1",
+    "perspective": "Black",
+    "outcome": "draw",
+    "key_principles": [
+      "When your king is cut off against an a-pawn on the 6th rank, attack the pawn from the SIDE or rear with checks.",
+      "Keep your king on f6/g7 to stay out of checks and guard the 7th rank.",
+      "Whenever White's king leaves the a6 pawn to dodge checks, swing the rook to attack a6!"
+    ],
+    "moves": ["Rb3+", "Kc6", "Rc3+", "Kd5", "Rd3+", "Ke4", "Ra3"],
+    "move_notes": [
+      "Black gives a lateral check to drive White's king away from the pawn.",
+      "White tries to walk toward the rook.",
+      "Another check pushes White's king further from a6.",
+      "White keeps chasing.",
+      "One more check forces White's king off the 5th rank.",
+      "White steps to e4.",
+      "Black swings behind the a-pawn, winning it or forcing a draw!"
     ]
   },
   {
@@ -44,7 +263,13 @@
     "key_principles": [
       "Box the enemy king with the queen a knight's-move away to avoid stalemate.",
       "Bring your own king up to support the final mating square.",
-      "Never give stalemate by removing all the defending king's squares before it is actually in check."
+      "Never give stalemate by removing all the defending king's squares before delivering check."
+    ],
+    "moves": ["Qd7", "Kg8", "Qg7#"],
+    "move_notes": [
+      "Qd7 seals the 7th rank while leaving Black's king a legal square on g8 (no stalemate!).",
+      "Black's only legal move is Kg8.",
+      "Qg7# — supported by the king on f6, checkmate!"
     ]
   },
   {
@@ -55,20 +280,232 @@
     "outcome": "win",
     "key_principles": [
       "Use the rook to confine the enemy king to an ever-shrinking box.",
-      "Bring your king up in opposition before delivering the final check.",
-      "Checkmate happens on the edge of the board, rook cutting off the rank or file, king controlling the escape squares."
+      "Bring your king up in direct opposition before delivering the final back-rank check.",
+      "Checkmate happens on the edge of the board with the rook giving check and your king guarding all escape squares."
+    ],
+    "moves": ["Kg6", "Kg8", "Rd8#"],
+    "move_notes": [
+      "White's king steps to g6, taking direct opposition once Black replies.",
+      "Black's only legal move steps directly into opposition on g8.",
+      "Rd8# — classic back-rank king-and-rook checkmate!"
+    ]
+  },
+  {
+    "category": "Basic Mates",
+    "name": "Two Rooks (Ladder Mate)",
+    "fen": "8/8/4k3/8/8/8/R7/1R4K1 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Use one rook to hold a rank while the other rook delivers check on the next rank up.",
+      "If the enemy king approaches one of your rooks, swing that rook to the far side of the board.",
+      "Repeat the ladder steps until the king is mated on the edge."
+    ],
+    "moves": ["Ra5", "Kd6", "Rb6+", "Kc7", "Rg6", "Kd7", "Ra7+", "Ke8", "Rg8#"],
+    "move_notes": [
+      "Ra5 cuts off the 5th rank so Black's king cannot step downward.",
+      "Black's king stays on the 6th rank.",
+      "Rb6+ pushes the king up to the 7th rank.",
+      "Black attacks the b6 rook to slow down the ladder.",
+      "Swing the attacked rook to the far side (g6) while keeping the 6th rank sealed!",
+      "Black moves back toward the center.",
+      "Ra7+ drives the king onto the final rank.",
+      "Black steps to e8.",
+      "Rg8# — textbook ladder checkmate!"
+    ]
+  },
+  {
+    "category": "Basic Mates",
+    "name": "Two Bishops Mate",
+    "fen": "7k/8/6K1/8/8/3BB3/8/8 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Place both bishops on adjacent diagonals to slice off the board like scissors.",
+      "Use your king to trap the defending king in a corner.",
+      "Coordinate the two bishops to deliver a clean diagonal checkmate without stalemating."
+    ],
+    "moves": ["Bf5", "Kg8", "Bh6", "Kh8", "Bg7+", "Kg8", "Be6#"],
+    "move_notes": [
+      "Bf5 takes away h7 and keeps g8 available so Black is not stalemated.",
+      "Black's only legal move is Kg8.",
+      "Bh6 seals off f8, forcing the king back into the h8 corner.",
+      "Black is pushed back to h8.",
+      "Bg7+ drives the king onto the mating square g8.",
+      "Black must step to g8.",
+      "Be6# — clean two-bishop checkmate!"
     ]
   },
   {
     "category": "Minor Piece Endgames",
-    "name": "Wrong Bishop and Rook Pawn",
+    "name": "Wrong Bishop and Rook Pawn (Draw)",
     "fen": "k7/P7/1K6/8/8/8/8/2B5 w - - 0 1",
     "perspective": "White",
     "outcome": "draw",
     "key_principles": [
-      "A bishop that does not control the pawn's promotion square cannot force the defending king out of the corner.",
-      "If the defending king reaches the corner square (or the one next to it) in time, the position is a fortress draw.",
-      "Always check the color of your bishop against the promotion square before counting on a win in these endings."
+      "A bishop that does not control the pawn's promotion square (a8 is light, Bc1 is dark) cannot force the king out of the corner.",
+      "If the defending king reaches the corner square in time, the position is a fortress draw.",
+      "Always check your bishop's square color against the promotion corner before liquidating into this ending."
+    ],
+    "moves": ["Kc6", "Kxa7"],
+    "move_notes": [
+      "White cannot force Black out of a8 without stalemating — stepping aside drops the pawn.",
+      "Black captures the a7 pawn for an immediate insufficient-material draw."
+    ]
+  },
+  {
+    "category": "Minor Piece Endgames",
+    "name": "Opposite-Colored Bishops Fortress",
+    "fen": "8/3k4/8/2bPP3/4K3/3B4/8/8 b - - 0 1",
+    "perspective": "Black",
+    "outcome": "draw",
+    "key_principles": [
+      "Opposite-colored bishop endings are notoriously drawish — even two pawns down can be a fortress!",
+      "Set up a blockade on the color complex your bishop controls (here dark squares: d6, e7, c5).",
+      "Keep your king on the blockade squares and your bishop on the long diagonal watching both pawns."
+    ],
+    "moves": ["Ke7", "Bc4", "Bb4", "Kf5", "Bc5"],
+    "move_notes": [
+      "Black's king anchors on e7, controlling d6 and f6.",
+      "White repositions the light-squared bishop.",
+      "Black's bishop stays on the a3-f8 diagonal, guarding d6.",
+      "White's king tries to advance, but cannot break the dark-square barrier.",
+      "Black returns to c5, holding the fortress effortlessly."
+    ]
+  },
+  {
+    "category": "Minor Piece Endgames",
+    "name": "Good Knight vs Bad Bishop",
+    "fen": "2b5/5k2/4p3/1p1pP3/1P1P4/4N1K1/8/8 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "A bishop hemmed in by its own pawns on the same color squares (light squares here) is a 'tall pawn'.",
+      "A knight thrives in locked pawn structures because it can hop onto outposts of the opposite color (dark squares).",
+      "Combine king infiltration with knight maneuvers to dark-square outposts like f6."
+    ],
+    "moves": ["Kf4", "Kg6", "Ng4", "Bd7", "Nf6", "Bc6", "Kg4"],
+    "move_notes": [
+      "White activates the king aggressively toward the kingside.",
+      "Black tries to keep White's king out.",
+      "The knight heads for the dominant dark-square outpost on f6.",
+      "Black's bad bishop has almost no active squares.",
+      "Nf6! The knight dominates the board while Black's bishop is paralyzed.",
+      "Black retreats passively.",
+      "White prepares to outflank with Kg5-h5 and win Black's pawns."
+    ]
+  },
+  {
+    "category": "Minor Piece Endgames",
+    "name": "Bishop vs Knight (Pawns on Both Flanks)",
+    "fen": "8/p4kp1/8/1P2n3/8/8/P4PP1/2B3K1 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Bishops outperform knights in open positions with pawns on BOTH sides of the board.",
+      "A bishop can attack a queenside pawn and defend a kingside pawn on the very same diagonal.",
+      "Use your bishop's long range to pick off loose wing pawns and create a decisive passed pawn."
+    ],
+    "moves": ["Be3", "Ke6", "Bxa7", "Kd5", "a4"],
+    "move_notes": [
+      "Be3 immediately targets the undefended a7 pawn from afar.",
+      "Black's king runs to help, too slow to save a7.",
+      "White snaps off the a7 pawn, creating connected passed pawns!",
+      "Black centralizes the king to try to blockade.",
+      "White pushes the connected passed pawns — the knight cannot stop both wings."
+    ]
+  },
+  {
+    "category": "Queen Endgames",
+    "name": "Queen vs Center Pawn on 7th (Win)",
+    "fen": "8/8/8/8/8/1Q6/3pk3/7K w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "Against a center or knight pawn (b, d, e, g) on the 7th rank, the queen wins by forcing the enemy king in front of its own pawn.",
+      "Every time the enemy king steps onto the promotion square, you gain a free tempo to bring your own king closer.",
+      "Repeat the check-and-pin cycle until your king arrives to capture the pawn or deliver mate."
+    ],
+    "moves": ["Qc4+", "Ke1", "Qe4+", "Kf2", "Qd3", "Ke1", "Qe3+", "Kd1", "Kg2"],
+    "move_notes": [
+      "Give check to drive the king closer to the pawn.",
+      "Black steps to e1, keeping d1 clear.",
+      "Another check forces the king away from d1.",
+      "Black steps to f2, defending the pawn.",
+      "Pin and attack the pawn, threatening Qxd2.",
+      "Black defends the pawn again.",
+      "Check! Now Black is forced directly onto the d1 promotion square.",
+      "Black blocks its own pawn on d1.",
+      "Free tempo! White's king steps closer while Black's pawn is paralyzed."
+    ]
+  },
+  {
+    "category": "Queen Endgames",
+    "name": "Queen vs Bishop Pawn on 7th (Draw)",
+    "fen": "8/8/8/8/8/1Q6/2pk4/7K w - - 0 1",
+    "perspective": "White",
+    "outcome": "draw",
+    "key_principles": [
+      "Bishop pawns (c- and f-pawns) and rook pawns on the 7th rank are famous exceptions that DRAW if the defending king is nearby.",
+      "When checked toward the corner, Black avoids blocking c1 and instead steps to a1 — leaving the c2 pawn en prise because Qxc2 is stalemate!",
+      "White's king is too far away to break the stalemate defense."
+    ],
+    "moves": ["Qb2", "Kd1", "Qd4+", "Ke2", "Qc3", "Kd1", "Qd3+", "Kc1", "Kg2", "Kb2"],
+    "move_notes": [
+      "White pins the c2 pawn to Black's king.",
+      "Black steps right behind the promotion square.",
+      "White tries the standard checking cycle.",
+      "Black stays close to the pawn.",
+      "White attacks c2 again.",
+      "Black guards the pawn from d1.",
+      "White checks, hoping to force Kc1.",
+      "Black steps to c1 (and if Qb3+ next, Black plays Ka1! where Qxc2 is stalemate).",
+      "White brings the king closer.",
+      "Black steps out to b2, threatening c1=Q and maintaining the fortress draw."
+    ]
+  },
+  {
+    "category": "Practical Endgames & Zugzwang",
+    "name": "Classic 3-vs-3 Pawn Breakthrough",
+    "fen": "1k6/5ppp/8/5PPP/8/8/8/1K6 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "When three pawns face three pawns on the 5th vs 7th rank, the central pawn sacrifice breaks through!",
+      "Push the middle pawn (g6!) first, then sacrifice the opposite wing pawn depending on how Black captures.",
+      "One surviving pawn races straight to promotion before the enemy king can arrive."
+    ],
+    "moves": ["g6", "hxg6", "f6", "gxf6", "h6"],
+    "move_notes": [
+      "g6! The classic breakthrough sacrifice — Black must capture.",
+      "Black captures with the h-pawn.",
+      "f6! Sacrificing the second pawn to clear the h-file.",
+      "Black is forced to take on f6.",
+      "h6! Unstoppable promotion — Black's king on b8 is miles outside the square."
+    ]
+  },
+  {
+    "category": "Practical Endgames & Zugzwang",
+    "name": "Queen vs Rook (Pin & Mate Win)",
+    "fen": "4k3/4r3/3K4/8/8/8/8/2Q5 w - - 0 1",
+    "perspective": "White",
+    "outcome": "win",
+    "key_principles": [
+      "In Queen vs Rook, drive the enemy king and rook to the edge of the board and separate them with checks.",
+      "Use your king on the 6th rank to strip away escape squares while the queen hunts forks and pins.",
+      "Once the rook is forced to interpose on the 7th rank, back-rank checkmate often ends the game immediately."
+    ],
+    "moves": ["Qc8+", "Kf7", "Qf5+", "Ke8", "Qg6+", "Kf8", "Qf6+", "Rf7", "Qh8#"],
+    "move_notes": [
+      "Qc8+ forces Black's king away from the back rank.",
+      "Black's only legal move is Kf7.",
+      "Qf5+ drives the king back toward the edge.",
+      "Black stays close to defend the rook on e7.",
+      "Qg6+ pushes Black's king toward the corner.",
+      "Black steps to f8, still defending e7.",
+      "Qf6+ forks the king and rook — forcing Black to interpose.",
+      "Black blocks with Rf7 (Ke8 allows Qxe7#).",
+      "Qh8# — White's king on d6 takes away e7, delivering checkmate!"
     ]
   }
 ]

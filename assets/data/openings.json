@@ -1,20 +1,21 @@
 [
   {
     "eco": "C50",
-    "name": "Italian Game",
+    "name": "Italian Game (Giuoco Piano)",
     "perspective": "White",
-    "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4"],
+    "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d3"],
     "key_ideas": [
-      "Claim the center with e4 and develop toward it.",
-      "Bc4 eyes the weak f7 square, the classic 'fried liver' target.",
-      "Castle quickly before opening the center."
+      "Claim the center with e4 and develop toward it with tempo.",
+      "Bc4 eyes the weak f7 square, the classic tactical target before Black castles.",
+      "c3 prepares a slow or immediate d4 central push while giving the bishop an escape square.",
+      "d3 (Giuoco Pianissimo) builds a solid center before castling and maneuvering Nbd2-f1-g3."
     ],
-    "pawn_breaks": ["d4"],
+    "pawn_breaks": ["d4", "b4"],
     "traps": [
       {
         "name": "Fried Liver Attack",
         "moves": ["Nf3", "Nf6", "Ng5", "d5", "exd5", "Nxd5", "Nxf7"],
-        "note": "If Black plays the greedy ...Nf6/...Bc5 lines carelessly, Ng5 followed by Nxf7 can win material or the king's safety."
+        "note": "If Black plays 3...Nf6 and recaptures with 5...Nxd5?, Ng5 followed by Nxf7 rips open the Black king."
       }
     ]
   },
@@ -22,18 +23,99 @@
     "eco": "C60",
     "name": "Ruy Lopez (Spanish)",
     "perspective": "White",
-    "moves": ["e4", "e5", "Nf3", "Nc6", "Bb5"],
+    "moves": ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7", "Re1"],
     "key_ideas": [
-      "Bb5 pressures the knight defending e5, a quiet but durable pin.",
-      "White plans c3 and d4 to build a full center later.",
-      "Castling kingside is almost always next."
+      "Bb5 applies long-term pressure against the knight defending e5.",
+      "Retreating Ba4 preserves the Spanish bishop while keeping tension on the a4-e8 diagonal.",
+      "Castle early and defend e4 with Re1 so White can prepare c3 and d4.",
+      "Once c3 and d4 land, White enjoys a harmonious center and kingside attacking chances."
     ],
     "pawn_breaks": ["d4", "c3-d4"],
     "traps": [
       {
         "name": "Noah's Ark Trap",
         "moves": ["Bb5", "a6", "Ba4", "Nf6", "O-O", "b5", "Bb3", "Nxe4"],
-        "note": "If White's bishop gets trapped on b3/a4 behind Black's queenside pawns (...a6, ...b5, ...c4), White can lose a whole piece."
+        "note": "If White's bishop gets trapped on b3/a4 behind Black's queenside pawns (...a6, ...b5, ...c4), White can lose a piece."
+      }
+    ]
+  },
+  {
+    "eco": "C45",
+    "name": "Scotch Game",
+    "perspective": "White",
+    "moves": ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Nf6", "Nc3", "Bb4"],
+    "key_ideas": [
+      "Immediate 3.d4 challenges Black's e5 pawn right away and opens lines.",
+      "Recapturing Nxd4 gives White central space and active piece play.",
+      "Nc3 defends e4 and prepares Nxc6 followed by Bd3 and O-O.",
+      "White aims for quick development and central dominance before Black untangles."
+    ],
+    "pawn_breaks": ["e5", "f4"],
+    "traps": [
+      {
+        "name": "Early ...Qh4? Counterattack",
+        "moves": ["d4", "exd4", "Nxd4", "Qh4", "Nc3", "Bb4", "Be2"],
+        "note": "Black's queen sortie to h4 targets e4, so White should stay calm, defend solidly, and exploit the exposed queen."
+      }
+    ]
+  },
+  {
+    "eco": "C25",
+    "name": "Vienna Game",
+    "perspective": "White",
+    "moves": ["e4", "e5", "Nc3", "Nf6", "f4", "d5", "fxe5", "Nxe4", "Nf3"],
+    "key_ideas": [
+      "Nc3 protects e4 flexibly and prepares a delayed King's Gambit with f4.",
+      "Playing f4 challenges e5 and opens the f-file for White's kingside rook.",
+      "After 3...d5 4.fxe5 Nxe4, Nf3 develops solidly and prepares Qe2 or d3.",
+      "White fights for an active kingside initiative while keeping the center under control."
+    ],
+    "pawn_breaks": ["f4", "d3"],
+    "traps": [
+      {
+        "name": "Copycat 3...exf4? Blunder",
+        "moves": ["Nc3", "Nf6", "f4", "exf4", "e5", "Qe7", "Qe2"],
+        "note": "Accepting the Vienna Gambit with 3...exf4? lets White chase the f6 knight with 4.e5! for a huge advantage."
+      }
+    ]
+  },
+  {
+    "eco": "C42",
+    "name": "Petrov's Defense (Russian)",
+    "perspective": "Black",
+    "moves": ["e4", "e5", "Nf3", "Nf6", "Nxe5", "d6", "Nf3", "Nxe4", "d4", "d5"],
+    "key_ideas": [
+      "Counterattack e4 immediately with 2...Nf6 instead of passively defending e5.",
+      "Always kick the knight with 3...d6 BEFORE capturing ...Nxe4!",
+      "After recapturing ...Nxe4, anchor the knight in the center with ...d5.",
+      "Black achieves a rock-solid, symmetrical structure with easy piece development."
+    ],
+    "pawn_breaks": ["c5", "f5"],
+    "traps": [
+      {
+        "name": "Damiano / Copycat Trap",
+        "moves": ["Nxe5", "Nxe4", "Qe2", "Nf6", "Nc6+"],
+        "note": "If Black plays 3...Nxe4? immediately without 3...d6, 4.Qe2! wins the Black queen via discovered check Nc6+."
+      }
+    ]
+  },
+  {
+    "eco": "C30",
+    "name": "King's Gambit",
+    "perspective": "White",
+    "moves": ["e4", "e5", "f4", "exf4", "Nf3", "g5", "Bc4", "Bg7", "O-O"],
+    "key_ideas": [
+      "Offer the f-pawn on move 2 to deflect Black's e-pawn and seize the center with d4.",
+      "Nf3 stops ...Qh4+ and develops with tempo toward the center.",
+      "Bc4 aims directly at f7 while O-O brings the rook to the half-open f-file.",
+      "White trades material for rapid development and a fierce kingside attack."
+    ],
+    "pawn_breaks": ["d4", "h4"],
+    "traps": [
+      {
+        "name": "3.Bc4 Qh4+ Danger",
+        "moves": ["f4", "exf4", "Bc4", "Qh4+", "Kf1"],
+        "note": "Playing Nf3 before Bc4 prevents ...Qh4+, keeping White's castling rights intact."
       }
     ]
   },
@@ -43,49 +125,314 @@
     "perspective": "Black",
     "moves": ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6"],
     "key_ideas": [
-      "c5 fights for the center asymmetrically rather than mirroring e4.",
-      "...a6 prevents Nb5/Bb5 harassment and prepares ...b5 expansion.",
-      "Black often castles short but keeps the position tense and sharp."
+      "1...c5 fights for the d4 square asymmetrically instead of mirroring e4.",
+      "Trading c-pawn for White's d-pawn gives Black a 2-to-1 central pawn majority.",
+      "...Nf6 attacks e4 with tempo before committing the bishops.",
+      "...a6 prevents Nb5/Bb5 harassment and prepares ...e5 or ...b5 queenside expansion."
     ],
-    "pawn_breaks": ["d5", "b5", "e5"],
+    "pawn_breaks": ["e5", "b5", "d5"],
     "traps": [
       {
-        "name": "Fishing Pole trick (related line)",
+        "name": "Loose d5 Square",
         "moves": ["Nc3", "a6", "Be2", "e5", "Nb3", "Be7"],
-        "note": "Black should remember that careless kingside expansion can leave d5 and the king weak; stick to known theory before improvising."
+        "note": "After ...e5, Black leaves d5 slightly weak in exchange for dynamic piece play—keep the c8 bishop active."
       }
     ]
   },
   {
-    "eco": "D06",
-    "name": "Queen's Gambit",
-    "perspective": "White",
-    "moves": ["d4", "d5", "c4"],
+    "eco": "B70",
+    "name": "Sicilian Defense (Dragon)",
+    "perspective": "Black",
+    "moves": ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "g6", "Be3", "Bg7"],
     "key_ideas": [
-      "c4 offers a flank pawn to lure Black's d-pawn away from the center.",
-      "If Black captures (...dxc4), White regains the pawn with e3/Bxc4 or Qa4+ tricks.",
-      "White aims for a strong center and faster development."
+      "Fianchetto the dark-squared bishop on g7 to rake the entire h8-a1 diagonal.",
+      "Combine ...Bg7 with ...Rc8 and ...Nc6 to pressure White's queenside.",
+      "Expect opposite-side castling races (Yugoslav Attack) where every tempo counts.",
+      "Use the half-open c-file and the ...d5 break to counter White's h4-h5 kingside storm."
     ],
-    "pawn_breaks": ["e4"],
+    "pawn_breaks": ["d5", "b5"],
     "traps": [
       {
-        "name": "Center trap on dxc4 lines",
-        "moves": ["c4", "dxc4", "e4"],
-        "note": "Black cannot easily hold the extra c4 pawn; trying to do so with ...b5 can walk into tactics against the loose queenside."
+        "name": "Premature ...Ng4?",
+        "moves": ["Be3", "Ng4", "Bb5+"],
+        "note": "Playing ...Ng4? before ...Bg7 walks into Bb5+ winning material or disrupting Black's coordination."
       }
     ]
   },
   {
-    "eco": "A48",
+    "eco": "B30",
+    "name": "Sicilian Defense (Rossolimo)",
+    "perspective": "White",
+    "moves": ["e4", "c5", "Nf3", "Nc6", "Bb5", "g6", "O-O", "Bg7", "Re1"],
+    "key_ideas": [
+      "Bb5 sidesteps sharp Open Sicilian theory and threatens to double Black's c-pawns.",
+      "Castle quickly and support e4 with Re1 before deciding on c3 and d4.",
+      "White enjoys flexible positional plans: either Bxc6 for structural pressure or retreating Bf1.",
+      "A favorite weapon of grandmasters seeking a clean, strategic battle against 2...Nc6."
+    ],
+    "pawn_breaks": ["c3-d4", "e5"],
+    "traps": []
+  },
+  {
+    "eco": "C00",
+    "name": "French Defense (Advance)",
+    "perspective": "Black",
+    "moves": ["e4", "e6", "d4", "d5", "e5", "c5", "c3", "Nc6", "Nf3", "Qb6"],
+    "key_ideas": [
+      "1...e6 prepares a solid ...d5 strike against White's center.",
+      "When White pushes 3.e5, immediately attack the base of the pawn chain with 3...c5!",
+      "Pile up on the d4 pawn using ...Nc6 and ...Qb6.",
+      "Black's light-squared bishop can later trade itself off via ...Bd7-b5 or ...Nh6-f5 pressure."
+    ],
+    "pawn_breaks": ["c5", "f6"],
+    "traps": [
+      {
+        "name": "Milner-Barry Gambit Trap",
+        "moves": ["c3", "Nc6", "Nf3", "Qb6", "Bd3", "cxd4", "cxd4", "Nxd4", "Nxd4", "Qxd4", "Bb5+"],
+        "note": "Never grab the d4 pawn blindly when White has Bd3—Bb5+ wins Black's queen on d4!"
+      }
+    ]
+  },
+  {
+    "eco": "B12",
+    "name": "Caro-Kann Defense (Classical)",
+    "perspective": "Black",
+    "moves": ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Bf5", "Ng3", "Bg6"],
+    "key_ideas": [
+      "1...c6 supports ...d5 while keeping the c8-h3 diagonal open for Black's light-squared bishop.",
+      "Developing ...Bf5 before ...e6 avoids the cramped 'bad bishop' typical of the French.",
+      "Retreating ...Bg6 keeps the bishop active on the h7-b1 diagonal.",
+      "Black follows up with ...Nd7, ...Ngf6, ...e6, and a rock-solid endgame structure."
+    ],
+    "pawn_breaks": ["c5", "e5"],
+    "traps": [
+      {
+        "name": "Smothered Mate on d6",
+        "moves": ["Nc3", "dxe4", "Nxe4", "Nd7", "Qe2", "Ngf6", "Nd6#"],
+        "note": "In the 4...Nd7 line, watch out for Qe2 followed by Nd6# if the e7 pawn is pinned!"
+      }
+    ]
+  },
+  {
+    "eco": "B01",
+    "name": "Scandinavian Defense",
+    "perspective": "Black",
+    "moves": ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5", "d4", "Nf6", "Nf3", "c6"],
+    "key_ideas": [
+      "1...d5 immediately challenges White's e4 pawn on move 1.",
+      "3...Qa5 sidesteps Nc3 while pinning the knight and eyeing e5/a2.",
+      "...c6 creates a safe retreat for the queen on c7 and blunts White's light-squared bishop.",
+      "Black develops ...Bf5 or ...Bg4 before playing ...e6 for a sturdy Caro-Kann-like setup."
+    ],
+    "pawn_breaks": ["c5", "e5"],
+    "traps": []
+  },
+  {
+    "eco": "B07",
+    "name": "Pirc Defense",
+    "perspective": "Black",
+    "moves": ["e4", "d6", "d4", "Nf6", "Nc3", "g6", "Nf3", "Bg7", "Be2", "O-O"],
+    "key_ideas": [
+      "Hypermodern strategy: invite White to build a broad pawn center, then undermine it.",
+      "Fianchetto ...Bg7 and castle quickly to ensure king safety first.",
+      "Strike back in the center with ...c5 or ...e5 once development is complete.",
+      "Stay flexible—Black's pieces spring to life when the center opens."
+    ],
+    "pawn_breaks": ["e5", "c5"],
+    "traps": []
+  },
+  {
+    "eco": "B02",
+    "name": "Alekhine's Defense",
+    "perspective": "Black",
+    "moves": ["e4", "Nf6", "e5", "Nd5", "d4", "d6", "Nf3", "Bg4", "Be2", "e6"],
+    "key_ideas": [
+      "Provoke White's pawns forward with 1...Nf6 so they become overextended targets.",
+      "3...d6 immediately chips away at the e5 spearhead.",
+      "...Bg4 pins the f3 knight that supports White's d4-e5 center.",
+      "Black aims to trade off White's central pawns and attack the remaining weaknesses."
+    ],
+    "pawn_breaks": ["d6", "c5", "f6"],
+    "traps": []
+  },
+  {
+    "eco": "D30",
+    "name": "Queen's Gambit Declined",
+    "perspective": "White",
+    "moves": ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Be7", "e3", "O-O"],
+    "key_ideas": [
+      "2.c4 challenges Black's d5 center pawn with a flank pawn.",
+      "Bg5 pins the f6 knight, increasing pressure on d5 before playing e3.",
+      "White builds a classic, harmonious center with Nf3, Bd3, Rc1, and O-O.",
+      "Typical plans include a queenside minority attack (b4-b5) or a central e4 break."
+    ],
+    "pawn_breaks": ["e4", "b4-b5"],
+    "traps": [
+      {
+        "name": "Elephant Trap",
+        "moves": ["Bg5", "Nbd7", "cxd5", "exd5", "Nxd5", "Nxd5", "Bxd8", "Bb4+"],
+        "note": "Watch out for ...Nxd5! in the ...Nbd7 lines—taking the queen on d8 runs into ...Bb4+ winning back the queen plus a piece."
+      }
+    ]
+  },
+  {
+    "eco": "D20",
+    "name": "Queen's Gambit Accepted",
+    "perspective": "White",
+    "moves": ["d4", "d5", "c4", "dxc4", "Nf3", "Nf6", "e3", "e6", "Bxc4", "c5", "O-O"],
+    "key_ideas": [
+      "Don't panic when Black takes c4—Black cannot safely cling to the extra pawn.",
+      "Nf3 stops ...e5 and e3 prepares to recapture Bxc4 cleanly.",
+      "White castles early and enjoys a central space advantage and free piece play.",
+      "If Black plays ...c5, White welcomes open lines for rooks and bishops."
+    ],
+    "pawn_breaks": ["e4", "d5"],
+    "traps": [
+      {
+        "name": "Trying to Hold c4 with ...b5?",
+        "moves": ["c4", "dxc4", "e3", "b5", "a4", "c6", "axb5", "cxb5", "Qf3"],
+        "note": "If Black tries to defend c4 with ...b5, White undermines with a4 and Qf3 wins the corner rook on a8!"
+      }
+    ]
+  },
+  {
+    "eco": "D10",
+    "name": "Slav Defense",
+    "perspective": "Black",
+    "moves": ["d4", "d5", "c4", "c6", "Nf3", "Nf6", "Nc3", "dxc4", "a4", "Bf5"],
+    "key_ideas": [
+      "2...c6 supports d5 with a pawn while keeping the c8-h3 diagonal free.",
+      "Taking 4...dxc4 forces White to spend time regaining the pawn.",
+      "5...Bf5 develops the light-squared bishop outside the pawn chain before playing ...e6.",
+      "Black secures a rock-solid position with control over the e4 square."
+    ],
+    "pawn_breaks": ["c5", "e5"],
+    "traps": []
+  },
+  {
+    "eco": "D02",
     "name": "London System",
     "perspective": "White",
-    "moves": ["d4", "Nf6", "Nf3", "g6", "Bf4"],
+    "moves": ["d4", "d5", "Bf4", "Nf6", "e3", "e6", "Nd2", "c5", "c3", "Nc6", "Ngf3"],
     "key_ideas": [
-      "A flexible, repertoire-friendly setup: Bf4, e3, Bd3/Be2, Nbd2, O-O regardless of Black's reply.",
-      "Bf4 develops outside the pawn chain before playing e3.",
-      "Plans include c3/Qb3 pressure or e4 breaks once pieces are developed."
+      "Develop Bf4 outside the pawn chain BEFORE playing e3.",
+      "Build the resilient d4-e3-c3 pyramid that absorbs almost any Black setup.",
+      "Place knights on f3 and d2 to control the key e5 outpost.",
+      "Once developed, White can plant Ne5, push h3 to preserve the bishop, or launch a kingside attack."
     ],
     "pawn_breaks": ["e4", "c4"],
+    "traps": []
+  },
+  {
+    "eco": "E00",
+    "name": "Catalan Opening",
+    "perspective": "White",
+    "moves": ["d4", "Nf6", "c4", "e6", "g3", "d5", "Bg2", "Be7", "Nf3", "O-O", "O-O"],
+    "key_ideas": [
+      "Combine Queen's Gambit central control with a powerful kingside fianchetto on g2.",
+      "The g2 bishop radiates long-term pressure down the h1-a8 diagonal against Black's queenside.",
+      "Castle smoothly and regain any sacrificed c4 pawn with Qc2 or Ne5.",
+      "White aims for a lasting positional squeeze in both middlegame and endgame."
+    ],
+    "pawn_breaks": ["e4", "cxd5"],
+    "traps": []
+  },
+  {
+    "eco": "E60",
+    "name": "King's Indian Defense",
+    "perspective": "Black",
+    "moves": ["d4", "Nf6", "c4", "g6", "Nc3", "Bg7", "e4", "d6", "Nf3", "O-O", "Be2", "e5"],
+    "key_ideas": [
+      "Let White build a big pawn center, then strike back sharply with ...e5!",
+      "After d5 locks the center, Black launches a fierce kingside pawn storm with ...f5, ...f4, ...g5.",
+      "The g7 bishop becomes a monster once the center or kingside opens.",
+      "Classic dynamic imbalance: White attacks on the queenside while Black hunts White's king."
+    ],
+    "pawn_breaks": ["e5", "f5", "c5"],
+    "traps": []
+  },
+  {
+    "eco": "E20",
+    "name": "Nimzo-Indian Defense",
+    "perspective": "Black",
+    "moves": ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "e3", "O-O", "Bd3", "d5"],
+    "key_ideas": [
+      "3...Bb4 pins the c3 knight to control e4 without committing central pawns.",
+      "Black is happy to trade ...Bxc3+ to saddle White with doubled c-pawns.",
+      "Castle quickly and strike the center with ...d5 or ...c5.",
+      "One of the most respected, strategically rich defenses in all of chess."
+    ],
+    "pawn_breaks": ["c5", "d5", "e5"],
+    "traps": []
+  },
+  {
+    "eco": "D85",
+    "name": "Grünfeld Defense",
+    "perspective": "Black",
+    "moves": ["d4", "Nf6", "c4", "g6", "Nc3", "d5", "cxd5", "Nxd5", "e4", "Nxc3", "bxc3", "Bg7"],
+    "key_ideas": [
+      "3...d5 immediately challenges White's center and invites White to build a giant d4-e4 center.",
+      "Trading ...Nxc3 draws a pawn to c3, creating a target for ...c5 and ...Bg7.",
+      "The fianchettoed g7 bishop lasers straight at d4 and c3.",
+      "Black fights for active piece play and a queenside passed pawn in the endgame."
+    ],
+    "pawn_breaks": ["c5", "e5"],
+    "traps": []
+  },
+  {
+    "eco": "A57",
+    "name": "Benko Gambit",
+    "perspective": "Black",
+    "moves": ["d4", "Nf6", "c4", "c5", "d5", "b5", "cxb5", "a6", "bxa6", "Bxa6"],
+    "key_ideas": [
+      "Sacrifice a queenside pawn with ...b5 and ...a6 for permanent positional compensation.",
+      "Black opens the a- and b-files for the rooks and activates the fianchettoed g7 bishop.",
+      "The pressure on White's a2 and b2 pawns lasts all the way into the endgame.",
+      "Black plays effortlessly with ...d6, ...g6, ...Bg7, ...Nbd7, and ...O-O."
+    ],
+    "pawn_breaks": ["e6", "c4"],
+    "traps": []
+  },
+  {
+    "eco": "A20",
+    "name": "English Opening",
+    "perspective": "White",
+    "moves": ["c4", "e5", "Nc3", "Nf6", "Nf3", "Nc6", "g3", "Bb4", "Bg2", "O-O", "O-O"],
+    "key_ideas": [
+      "1.c4 controls d5 from the flank—essentially a Reversed Sicilian with an extra tempo.",
+      "Fianchetto Bg2 to dominate the long light-squared diagonal and the d5 square.",
+      "Develop harmoniously and prepare either d3/Rb1/b4 queenside expansion or a timely d4.",
+      "Ideal for players who love flexible, strategic maneuvering."
+    ],
+    "pawn_breaks": ["d4", "b4", "f4"],
+    "traps": []
+  },
+  {
+    "eco": "A09",
+    "name": "Réti Opening",
+    "perspective": "White",
+    "moves": ["Nf3", "d5", "c4", "d4", "e3", "Nc6", "exd4", "Nxd4", "Nxd4", "Qxd4"],
+    "key_ideas": [
+      "1.Nf3 and 2.c4 attack Black's center from the flank without committing d4 early.",
+      "When Black advances 2...d4, immediately undermine the spearhead with 3.e3!",
+      "White develops quickly with Nc3, d3, Be3, gaining tempos on Black's exposed queen.",
+      "Classic hypermodern control over the center with pieces rather than pawns."
+    ],
+    "pawn_breaks": ["b4", "d4"],
+    "traps": []
+  },
+  {
+    "eco": "A80",
+    "name": "Dutch Defense (Stonewall)",
+    "perspective": "Black",
+    "moves": ["d4", "f5", "g3", "Nf6", "Bg2", "e6", "Nf3", "d5", "O-O", "Bd6"],
+    "key_ideas": [
+      "1...f5 fights asymmetrically for the e4 square from move one.",
+      "The Stonewall pawn formation (f5-e6-d5-c6) clamps down on e4 like a vise.",
+      "Plant a knight on e4 and swing pieces toward White's kingside.",
+      "Watch out for the weak e5 square—keep the dark-squared bishop on d6 and trade off bad light bishops."
+    ],
+    "pawn_breaks": ["c5", "e5", "g5"],
     "traps": []
   }
 ]

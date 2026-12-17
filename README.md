@@ -34,8 +34,10 @@ missed squares, an **8×8 weakness heatmap**, and performance-over-time tracking
 <td width="50%">
 
 **Opening Trainer**
-Step through book lines with explanations (Guided Mode), or test your memory
-and get hints when you go off-script (Test Mode).
+Explore **26 openings** across White and Black repertoires (Open, Semi-Open,
+Closed, Indian, and Flank systems) with **Random** selection by default. Step
+through book lines with explanations (Guided Mode), test your memory with hints
+(Test Mode), and advance seamlessly to the next opening with one click.
 
 ![Opening Trainer](docs/screenshots/opening_trainer.png)
 
@@ -43,8 +45,10 @@ and get hints when you go off-script (Test Mode).
 <td width="50%">
 
 **Endgame Trainer**
-Practice classic endgames (king-and-pawn opposition, Lucena, Philidor, basic
-mates, and more) with every move checked against the engine.
+Master **22 essential endgames** (King & Pawn opposition, Lucena, Philidor,
+Vancura, basic mates, minor-piece fortresses, queen endings, and pawn
+breakthroughs) with **Random** selection by default, guided move-by-move
+walkthroughs, and live Stockfish verification on every move you play.
 
 ![Endgame Trainer](docs/screenshots/endgame_trainer.png)
 

@@ -18,6 +18,8 @@ var scenarios: Array = []
 var current_scenario: Dictionary = {}
 var state: ChessBoardState
 var student_color: int = ChessBoardState.WHITE
+var move_index: int = 0
+var _diverged_from_demo: bool = false
 
 var worker: UciWorker
 var _pending_san: String = ""
@@ -37,9 +39,81 @@ func load_endgames(path: String = "res://assets/data/endgames.json") -> bool:
 
 func start_scenario(scenario: Dictionary) -> void:
 	current_scenario = scenario
+	move_index = 0
+	_diverged_from_demo = false
 	state = ChessBoardState.new()
 	state.load_fen(scenario["fen"])
 	student_color = ChessBoardState.WHITE if scenario.get("perspective", "White") == "White" else ChessBoardState.BLACK
+
+func is_demo_finished() -> bool:
+	var moves: Array = current_scenario.get("moves", [])
+	return _diverged_from_demo or move_index >= moves.size()
+
+func _apply_demo_move_at_index(i: int) -> Dictionary:
+	var moves: Array = current_scenario.get("moves", [])
+	if i < 0 or i >= moves.size():
+		return {}
+	var san: String = moves[i]
+	var legal := MoveValidator.generate_legal_moves(state)
+	var move: Variant = SanNotation.find_move_for_san(state, legal, san)
+	if move == null:
+		push_error("EndgameTrainer: demo move '%s' is not legal in position %s" % [san, state.to_fen()])
+		return {}
+	state.apply_move(move)
+	move_index += 1
+	return move
+
+func _note_for_index(i: int) -> String:
+	var notes: Array = current_scenario.get("move_notes", [])
+	if i >= 0 and i < notes.size():
+		return str(notes[i])
+	var principles: Array = current_scenario.get("key_principles", [])
+	if principles.is_empty():
+		return ""
+	return str(principles[i % principles.size()])
+
+## Steps forward one ply in the scenario's guided demonstration line.
+func demo_play_next() -> Dictionary:
+	if is_demo_finished():
+		return {}
+	var idx := move_index
+	var mover := state.side_to_move
+	var san: String = current_scenario["moves"][idx]
+	var move := _apply_demo_move_at_index(idx)
+	if move.is_empty():
+		return {}
+	return {
+		"san": san,
+		"move": move,
+		"is_student_move": mover == student_color,
+		"note": _note_for_index(idx),
+	}
+
+## Steps back one ply in the scenario's guided demonstration line.
+func demo_step_back() -> Dictionary:
+	if move_index <= 0 or current_scenario.is_empty():
+		return {}
+	var target_index := move_index - 1
+	state = ChessBoardState.new()
+	state.load_fen(current_scenario["fen"])
+	move_index = 0
+	_diverged_from_demo = false
+	if target_index == 0:
+		return {"at_start": true}
+	var last_move: Dictionary = {}
+	var last_mover: int = state.side_to_move
+	for i in range(target_index):
+		last_mover = state.side_to_move
+		last_move = _apply_demo_move_at_index(i)
+	var idx := target_index - 1
+	var san: String = current_scenario["moves"][idx]
+	return {
+		"at_start": false,
+		"san": san,
+		"move": last_move,
+		"is_student_move": last_mover == student_color,
+		"note": _note_for_index(idx),
+	}
 
 ## Must be called once with a started UciWorker before attempt_move() is used.
 func attach_worker(w: UciWorker) -> void:
@@ -58,6 +132,18 @@ func attempt_move(san: String) -> bool:
 	if move == null:
 		move_rejected.emit("'%s' is not a legal move here." % san)
 		return false
+
+	# Keep demo cursor synchronized if the manual move matches the demo line;
+	# otherwise mark the session as branched into free play.
+	var demo_moves: Array = current_scenario.get("moves", [])
+	if not _diverged_from_demo and move_index < demo_moves.size():
+		var expected_move: Variant = SanNotation.find_move_for_san(state, legal, demo_moves[move_index])
+		if expected_move != null and move["from"] == expected_move["from"] and move["to"] == expected_move["to"] and move["promo"] == expected_move["promo"]:
+			move_index += 1
+		else:
+			_diverged_from_demo = true
+	else:
+		_diverged_from_demo = true
 
 	_pending_san = san
 	state.apply_move(move)

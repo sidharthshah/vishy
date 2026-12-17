@@ -129,6 +129,12 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "COACH NOTES"
 
+[node name="CurrentOpeningLabel" type="Label" parent="Sidebar/SidebarBox" unique_id=1073747670]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 2
+
 [node name="NotesCard" type="PanelContainer" parent="Sidebar/SidebarBox" unique_id=58575135]
 unique_name_in_owner = true
 layout_mode = 2

@@ -118,6 +118,12 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "OBJECTIVE & KEY PRINCIPLES"
 
+[node name="CurrentScenarioLabel" type="Label" parent="Sidebar/SidebarBox" unique_id=2121226372]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 2
+
 [node name="PrinciplesCard" type="PanelContainer" parent="Sidebar/SidebarBox" unique_id=2039732543]
 unique_name_in_owner = true
 layout_mode = 2
@@ -145,6 +151,24 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Play a move on the board to check it with Stockfish."
 autowrap_mode = 2
+
+[node name="GuidedNavRow" type="HBoxContainer" parent="Sidebar/SidebarBox" unique_id=1879018921]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PrevMoveButton" type="Button" parent="Sidebar/SidebarBox/GuidedNavRow" unique_id=1879018922]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 44)
+layout_mode = 2
+text = "Prev"
+
+[node name="NextMoveButton" type="Button" parent="Sidebar/SidebarBox/GuidedNavRow" unique_id=1879018923]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Next Move"
 
 [node name="RestartButton" type="Button" parent="Sidebar/SidebarBox" unique_id=1879018920]
 unique_name_in_owner = true

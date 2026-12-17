@@ -262,7 +262,7 @@ func _test_opening_trainer_dataset_is_legal() -> void:
 	var trainer_o := OpeningTrainer.new()
 	var loaded := trainer_o.load_openings("res://assets/data/openings.json")
 	_check("openings.json loads", loaded)
-	_check("openings.json has entries", trainer_o.openings.size() > 0)
+	_check("openings.json has >= 20 comprehensive entries", trainer_o.openings.size() >= 20, "got %d" % trainer_o.openings.size())
 
 	for opening in trainer_o.openings:
 		var t := OpeningTrainer.new()
@@ -409,7 +409,7 @@ func _test_endgame_dataset_loads_and_is_legal() -> void:
 	var t := EndgameTrainer.new()
 	var loaded := t.load_endgames("res://assets/data/endgames.json")
 	_check("endgames.json loads", loaded)
-	_check("endgames.json has entries", t.scenarios.size() > 0)
+	_check("endgames.json has >= 20 comprehensive entries", t.scenarios.size() >= 20, "got %d" % t.scenarios.size())
 
 	for scenario in t.scenarios:
 		var state := ChessBoardState.new()
@@ -417,10 +417,80 @@ func _test_endgame_dataset_loads_and_is_legal() -> void:
 		var round_trip_ok: bool = state.to_fen().split(" ")[0] == scenario["fen"].split(" ")[0]
 		_check("Endgame '%s' FEN parses sanely" % scenario.get("name", "?"), round_trip_ok)
 
+		var demo_moves: Array = scenario.get("moves", [])
+		_check("Endgame '%s' has demo moves" % scenario.get("name", "?"), not demo_moves.is_empty())
+		var et := EndgameTrainer.new()
+		et.start_scenario(scenario)
+		var played := 0
+		var ok := true
+		while not et.is_demo_finished():
+			var step: Dictionary = et.demo_play_next()
+			if step.get("move", {}).is_empty():
+				ok = false
+				break
+			played += 1
+		_check("Endgame '%s' demo line is fully legal (%d plies)" % [scenario.get("name", "?"), demo_moves.size()], ok and played == demo_moves.size())
+		if ok and played > 0:
+			var back := et.demo_step_back()
+			_check("Endgame '%s' supports stepping back" % scenario.get("name", "?"), not back.is_empty() and et.move_index == played - 1)
+
+func _test_next_move_button_advances_to_next_instance() -> void:
+	# OpeningTrainerScreen: defaults to Random; Next advances to a fresh random opening;
+	# specific picker selection advances sequentially.
+	var opening_scene: PackedScene = load("res://src/ui/OpeningTrainerScreen.tscn")
+	var os := opening_scene.instantiate()
+	root.add_child(os)
+	var o_next: Button = os.get_node("%NextMoveButton")
+	var o_picker: OptionButton = os.get_node("%OpeningPicker")
+	var o_label: Label = os.get_node("%CurrentOpeningLabel")
+	_check("OpeningTrainer defaults to 'Random' with 'Next Move'", o_picker.selected == 0 and o_picker.get_item_text(0) == "Random" and o_next.text == "Next Move", "sel=%d text='%s'" % [o_picker.selected, o_next.text])
+	_check("OpeningTrainer displays current opening name label", o_label.text.contains(os.trainer.current_opening.get("name", "")), "got '%s'" % o_label.text)
+	var first_random_opening: int = os._current_opening_index
+	while not os.trainer.is_finished():
+		o_next.pressed.emit()
+	_check("OpeningTrainer button switches to 'Next' when line finishes", o_next.text == "Next" and not o_next.disabled, "text='%s' disabled=%s" % [o_next.text, str(o_next.disabled)])
+	o_next.pressed.emit()
+	_check("OpeningTrainer 'Next' in Random deals a different opening and resets to 'Next Move'", o_picker.selected == 0 and os._current_opening_index != first_random_opening and o_next.text == "Next Move", "sel=%d idx=%d prev=%d text='%s'" % [o_picker.selected, os._current_opening_index, first_random_opening, o_next.text])
+	o_picker.select(1)
+	o_picker.item_selected.emit(1)
+	while not os.trainer.is_finished():
+		o_next.pressed.emit()
+	o_next.pressed.emit()
+	_check("OpeningTrainer 'Next' on specific opening advances sequentially to index 2", o_picker.selected == 2 and o_next.text == "Next Move", "sel=%d text='%s'" % [o_picker.selected, o_next.text])
+	os.queue_free()
+
+	# EndgameTrainerScreen: defaults to Random; Next advances to a fresh random scenario;
+	# specific picker selection advances sequentially.
+	var endgame_scene: PackedScene = load("res://src/ui/EndgameTrainerScreen.tscn")
+	var es := endgame_scene.instantiate()
+	root.add_child(es)
+	var e_next: Button = es.get_node("%NextMoveButton")
+	var e_picker: OptionButton = es.get_node("%ScenarioPicker")
+	var e_label: Label = es.get_node("%CurrentScenarioLabel")
+	_check("EndgameTrainer defaults to 'Random' with 'Next Move'", e_picker.selected == 0 and e_picker.get_item_text(0) == "Random" and e_next.text == "Next Move", "sel=%d text='%s'" % [e_picker.selected, e_next.text])
+	_check("EndgameTrainer displays current scenario name label", e_label.text.contains(es.trainer.current_scenario.get("name", "")), "got '%s'" % e_label.text)
+	var first_random_scenario: int = es._current_scenario_index
+	while not es.trainer.is_demo_finished():
+		e_next.pressed.emit()
+	_check("EndgameTrainer button switches to 'Next' when demo finishes", e_next.text == "Next" and not e_next.disabled, "text='%s' disabled=%s" % [e_next.text, str(e_next.disabled)])
+	e_next.pressed.emit()
+	_check("EndgameTrainer 'Next' in Random deals a different scenario and resets to 'Next Move'", e_picker.selected == 0 and es._current_scenario_index != first_random_scenario and e_next.text == "Next Move", "sel=%d idx=%d prev=%d text='%s'" % [e_picker.selected, es._current_scenario_index, first_random_scenario, e_next.text])
+	e_picker.select(1)
+	e_picker.item_selected.emit(1)
+	while not es.trainer.is_demo_finished():
+		e_next.pressed.emit()
+	e_next.pressed.emit()
+	_check("EndgameTrainer 'Next' on specific scenario advances sequentially to index 2", e_picker.selected == 2 and e_next.text == "Next Move", "sel=%d text='%s'" % [e_picker.selected, e_next.text])
+	if es.worker != null:
+		es.worker.shutdown()
+	es.queue_free()
+
 ## --- Async engine-verified EndgameTrainer classification ---
 
 func _process(_delta: float) -> bool:
 	frames_elapsed += 1
+	if frames_elapsed == 1:
+		_test_next_move_button_advances_to_next_instance()
 	if frames_elapsed > MAX_FRAMES and endgame_stage < 10:
 		_check("Endgame classification stages completed before timeout", false, "(stuck at stage %d)" % endgame_stage)
 		_finish()
