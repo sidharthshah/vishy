@@ -886,9 +886,7 @@ func _populate_recent_list(items: Array) -> void:
 
 	for i in range(items.size() - 1, -1, -1):
 		var s: Dictionary = items[i]
-		var date_str := str(s.get("date_iso", ""))
-		if date_str.length() >= 16:
-			date_str = date_str.substr(0, 16)
+		var date_str := ScreenChrome.format_session_timestamp(s)
 		var row := Label.new()
 		row.text = "%s   ·   Score %d/%d   ·   %.0f%%   ·   %.2fs avg   ·   %.1f/min" % [
 			date_str,
@@ -898,6 +896,10 @@ func _populate_recent_list(items: Array) -> void:
 			float(s.get("avg_reaction_sec", 0.0)),
 			float(s.get("correct_per_min", 0.0)),
 		]
+		var raw_iso := str(s.get("date_iso", ""))
+		if raw_iso != "":
+			row.tooltip_text = raw_iso
+			row.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_theme_font_override("font", ScreenChrome.FONT_MONO)
 		row.add_theme_font_size_override("font_size", 11)
 		row.add_theme_color_override("font_color", Palette.TEXT_PRIMARY if i == items.size() - 1 else Palette.TEXT_MUTED)

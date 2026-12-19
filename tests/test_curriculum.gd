@@ -45,6 +45,7 @@ func _initialize() -> void:
 	_test_puzzle_sampling_and_metrics()
 	_test_puzzle_dataset_is_legal_and_mates()
 	_test_endgame_dataset_loads_and_is_legal()
+	_test_humanized_timestamps()
 
 	# Kick off the async engine-dependent endgame classification tests.
 	worker = UciWorker.new()
@@ -383,6 +384,18 @@ func _test_puzzle_sampling_and_metrics() -> void:
 	_check("Reloaded SRS store preserves due count", srs_reloaded.count_due(pool, t0 + 10) == 1)
 	if FileAccess.file_exists(srs_path):
 		DirAccess.remove_absolute(srs_path)
+
+func _test_humanized_timestamps() -> void:
+	var now_unix := 1797650000
+	var now_local := {"year": 2026, "month": 12, "day": 19, "hour": 10, "minute": 30, "second": 0}
+	_check("Just now (<60s)", ScreenChrome.format_session_timestamp({"timestamp": now_unix - 20}, now_unix, now_local) == "Just now")
+	_check("Minutes ago", ScreenChrome.format_session_timestamp({"timestamp": now_unix - 300}, now_unix, now_local) == "5m ago")
+	_check("Hours ago (<6h)", ScreenChrome.format_session_timestamp({"timestamp": now_unix - 7200}, now_unix, now_local) == "2h ago")
+	_check("Today with 12h time (>=6h)", ScreenChrome.format_session_timestamp({"timestamp": now_unix - 28800, "date_iso": "2026-12-19 02:30:00"}, now_unix, now_local) == "Today, 2:30 AM")
+	_check("Yesterday with 12h time", ScreenChrome.format_session_timestamp({"timestamp": now_unix - 86400, "date_iso": "2026-12-18 16:15:00"}, now_unix, now_local) == "Yesterday, 4:15 PM")
+	_check("Same year date", ScreenChrome.format_session_timestamp({"timestamp": now_unix - 5 * 86400, "date_iso": "2026-12-14 14:00:00"}, now_unix, now_local) == "Dec 14, 2:00 PM")
+	_check("Previous year date", ScreenChrome.format_session_timestamp({"timestamp": now_unix - 400 * 86400, "date_iso": "2025-11-15 09:05:00"}, now_unix, now_local) == "Nov 15, 2025")
+	_check("Fallback when timestamp missing", ScreenChrome.format_session_timestamp({"date_iso": "2026-12-18 12:00:00"}, now_unix, now_local) == "Yesterday, 12:00 PM")
 
 func _test_puzzle_dataset_is_legal_and_mates() -> void:
 	var t := PuzzleTrainer.new()

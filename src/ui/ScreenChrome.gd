@@ -269,3 +269,68 @@ static func create_stat_tile(title: String, initial_value: String = "--") -> Dic
 	col.add_child(v)
 
 	return {"card": card, "title": t, "value": v}
+
+const _MONTH_NAMES: Array[String] = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+static func format_session_timestamp(session: Dictionary, now_unix: int = -1, now_local: Dictionary = {}) -> String:
+	var ts := int(session.get("timestamp", 0))
+	var date_iso := str(session.get("date_iso", "")).strip_edges()
+	if now_unix < 0:
+		now_unix = int(Time.get_unix_time_from_system())
+	if now_local.is_empty():
+		now_local = Time.get_datetime_dict_from_system(false)
+
+	if ts > 0:
+		var diff := now_unix - ts
+		if diff >= 0 and diff < 60:
+			return "Just now"
+		if diff >= 60 and diff < 3600:
+			return "%dm ago" % int(diff / 60)
+		if diff >= 3600 and diff < 21600:
+			return "%dh ago" % int(diff / 3600)
+
+	var dt: Dictionary = Time.get_datetime_dict_from_datetime_string(date_iso, false) if not date_iso.is_empty() else {}
+	if dt.has("year") and dt.has("month") and dt.has("day"):
+		var day_diff := _days_between_dates(dt, now_local)
+		var time_str := _format_12h(int(dt.get("hour", 0)), int(dt.get("minute", 0)))
+		if day_diff == 0:
+			return "Today, %s" % time_str
+		if day_diff == 1:
+			return "Yesterday, %s" % time_str
+		var month_name: String = _MONTH_NAMES[clampi(int(dt.get("month", 1)), 1, 12)]
+		var day_num := int(dt.get("day", 1))
+		var year_num := int(dt.get("year", 0))
+		if year_num == int(now_local.get("year", 0)):
+			return "%s %d, %s" % [month_name, day_num, time_str]
+		return "%s %d, %d" % [month_name, day_num, year_num]
+
+	if ts > 0:
+		var diff := now_unix - ts
+		if diff >= 3600 and diff < 86400:
+			return "%dh ago" % int(diff / 3600)
+		if diff >= 86400:
+			return "%dd ago" % int(diff / 86400)
+
+	return date_iso.substr(0, 16) if date_iso.length() >= 16 else date_iso
+
+static func _format_12h(hour: int, minute: int) -> String:
+	var suffix := "AM" if hour < 12 else "PM"
+	var h12 := hour % 12
+	if h12 == 0:
+		h12 = 12
+	return "%d:%02d %s" % [h12, minute, suffix]
+
+static func _days_between_dates(from_date: Dictionary, to_date: Dictionary) -> int:
+	var from_midnight := int(Time.get_unix_time_from_datetime_dict({
+		"year": int(from_date.get("year", 1970)),
+		"month": int(from_date.get("month", 1)),
+		"day": int(from_date.get("day", 1)),
+		"hour": 0, "minute": 0, "second": 0,
+	}))
+	var to_midnight := int(Time.get_unix_time_from_datetime_dict({
+		"year": int(to_date.get("year", 1970)),
+		"month": int(to_date.get("month", 1)),
+		"day": int(to_date.get("day", 1)),
+		"hour": 0, "minute": 0, "second": 0,
+	}))
+	return int((to_midnight - from_midnight) / 86400)
